@@ -667,13 +667,13 @@ async function renderHome() {
   if (L === "d1") {
     body = hero() + catStrip() + `
       <section class="section d1wrap">
-        <aside>${catSidebar()}</aside>
+        <aside>${recentSidebar()}</aside>
         <div class="d1main">${headRow("أحدث البرامج", I.fire)}${platRow}<div class="grid" id="grid"></div></div>
       </section>` + statsBar();
   } else if (L === "d2") {
     body = hero() + catStrip() + `
       <section class="section d2wrap">
-        ${catSidebar()}
+        ${filterSidebar()}
         <div class="d2main">${headRow("البرامج المميزة", I.star)}${platRow}<div class="grid" id="grid"></div></div>
         ${recentSidebar()}
       </section>`;
