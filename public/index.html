@@ -468,6 +468,7 @@ const VIEWS = {
   sections: { name: "أقسام", icon: I.tag },
 };
 const LAYOUTS = {
+  mag: { name: "مجلة", icon: I.rows },
   d1: { name: "تصميم ١", icon: I.layout },
   d2: { name: "تصميم ٢", icon: I.grid },
   d3: { name: "تصميم ٣", icon: I.rows },
@@ -598,6 +599,37 @@ const rowList = (a) => `
       <div style="display:flex;gap:8px;margin-top:6px;align-items:center;flex-wrap:wrap">${a.status ? statusBadge(a.status, true) : ""}${a.category ? `<span class="chip">${esc(a.category)}</span>` : ""}${a.version ? `<span class="chip">${esc(a.version)}</span>` : ""}</div></div>
     <div class="lr">${platIcons(a)}<span class="dl-count">${I.download}${fmtNum(a.downloads)}</span><span class="btn gold sm">تحميل</span></div>
   </article>`;
+/* ===== كرت المنشور (تصميم المجلة — diakov) ===== */
+const postExcerpt = (a) => esc((a.description || a.tagline || "").replace(/\s+/g, " ").trim().slice(0, 300));
+const cardPost = (a, i = 0) => {
+  const cat = appCats(a)[0] || "";
+  const shot = a.cover || a.screenshots?.[0] || "";
+  const kws = (a.keywords || []).slice(0, 4);
+  return `
+  <article class="postcard fade" style="animation-delay:${Math.min(i, 10) * 40}ms" data-slug="${esc(a.slug)}">
+    <div class="pc-head">
+      <h2 class="pc-title">${cat ? `<span class="pc-cat" data-c="${esc(cat)}">${esc(cat)}</span><span class="pc-arrow">${I.chevL || "‹"}</span>` : ""}<a class="pc-name" data-slug="${esc(a.slug)}">${esc(a.name)}${a.version ? ` <span class="pc-ver">${esc(a.version).replace(/^v?/i, "v")}</span>` : ""}</a></h2>
+      <div class="pc-rate">${starDisplay(a.rating)}${a.status ? statusBadge(a.status, true) : ""}${a.featured ? `<span class="pc-feat">${I.star} مميّز</span>` : ""}</div>
+    </div>
+    <div class="pc-body">
+      <div class="pc-shot">${shot ? `<img src="${esc(shot)}" alt="${esc(a.name)}" loading="lazy" onerror="this.parentElement.style.display='none'">` : `<div class="pc-shot-ico">${iconHTML(a)}</div>`}</div>
+      <div class="pc-text">
+        <p class="pc-lead">${esc(a.tagline || "")}</p>
+        <p class="pc-excerpt">${postExcerpt(a)}…</p>
+        <a class="pc-more" data-slug="${esc(a.slug)}">${I.download} تحميل وتفاصيل أكثر</a>
+      </div>
+    </div>
+    ${kws.length ? `<div class="pc-tags">${kws.map((k) => `<span>${I.tag} ${esc(k)}</span>`).join("")}</div>` : ""}
+    <div class="pc-meta">
+      <span>${I.user} <b>ابراهيم الخزرجي</b></span>
+      <span>${I.calendar || I.clock} ${fmtDate(a.updatedAt || a.createdAt)}</span>
+      <span>${I.eye || I.download} ${fmtNum(a.views || 0)}</span>
+      <span>${I.download} ${fmtNum(a.downloads || 0)}</span>
+      ${a.rating?.count ? `<span class="pc-likes">${I.fire} ${fmtNum(a.rating.count)}</span>` : ""}
+      <span class="pc-platrow">${platIcons(a)}</span>
+    </div>
+  </article>`;
+};
 
 async function renderHome() {
   setMeta(`${S.siteName} — ${S.siteSubtitle}`, S.heroText);
@@ -610,7 +642,7 @@ async function renderHome() {
   const cats = Object.keys(catCount);
   const recent = [...apps].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).slice(0, 5);
   if (!state.view) { let v = null; try { v = localStorage.getItem("ib_view"); } catch {} state.view = v || S.view || "grid"; }
-  if (!state.layout) { let l = null; try { l = localStorage.getItem("ib_layout"); } catch {} state.layout = l || S.layout || "classic"; }
+  if (!state.layout) { let l = null; try { l = localStorage.getItem("ib_layout"); } catch {} state.layout = l || S.layout || "mag"; }
   const L = state.layout;
 
   /* ---- كتل مشتركة ---- */
@@ -663,13 +695,56 @@ async function renderHome() {
       <div class="dlcounter"><span>إجمالي التحميلات</span><b class="gold-text">${fmtNum(totalDl)}+</b></div>
     </aside>`;
 
+  const popular = [...apps].sort((a, b) => (b.downloads || 0) - (a.downloads || 0)).slice(0, 6);
+  const magSidebar = () => `
+    <aside class="magside">
+      <div class="ms-box ms-search">
+        <span class="ms-ic">${I.search}</span>
+        <input id="msq" placeholder="ابحث عن برنامج…" autocomplete="off" value="${esc(state.q)}">
+      </div>
+      <div class="ms-box">
+        <h3 class="ms-h">${I.folder} الأقسام</h3>
+        <div class="ms-menu">
+          <button data-c="all" class="${state.cat === "all" ? "on" : ""}"><span>${I.grid} كل البرامج</span><b>${apps.length}</b></button>
+          ${cats.map((c) => `<button data-c="${esc(c)}" class="${state.cat === c ? "on" : ""}"><span>${catIcon(c)} ${esc(c)}</span><b>${catCount[c]}</b></button>`).join("")}
+        </div>
+      </div>
+      <div class="ms-box">
+        <h3 class="ms-h">${I.fire} الأكثر تحميلاً</h3>
+        <div class="ms-list">
+          ${popular.map((a) => `<a class="ms-item" data-slug="${esc(a.slug)}">${iconHTML(a)}<div><b>${esc(a.name)}</b><small>${I.download} ${fmtNum(a.downloads || 0)}</small></div></a>`).join("")}
+        </div>
+      </div>
+      <div class="ms-box">
+        <h3 class="ms-h">${I.clock} أحدث الإضافات</h3>
+        <div class="ms-list">
+          ${recent.map((a) => `<a class="ms-item" data-slug="${esc(a.slug)}">${iconHTML(a)}<div><b>${esc(a.name)}</b><small>${fmtAgo(a.updatedAt || a.createdAt)}</small></div></a>`).join("")}
+        </div>
+      </div>
+      <div class="ms-box ms-stats">
+        <div><b class="gold-text">${fmtNum(totalDl)}+</b><span>تحميل</span></div>
+        <div><b class="gold-text">${apps.length}</b><span>برنامج</span></div>
+        <div><b class="gold-text">${plats.length}</b><span>منصة</span></div>
+      </div>
+    </aside>`;
+
   /* ---- هيكل حسب التصميم ---- */
   const viewbar = L === "classic" ? `<div class="viewbar" id="vb">${Object.entries(VIEWS).map(([k, v]) => `<button data-view="${k}" class="${state.view === k ? "on" : ""}" title="${v.name}">${v.icon}<span class="vbl">${v.name}</span></button>`).join("")}</div>` : "";
   const platRow = `<div class="filters" id="pf"><button data-p="all" class="${state.plat === "all" ? "on" : ""}">${I.grid} الكل</button>${Object.keys(PLATFORMS).filter((p) => plats.includes(p)).map((p) => `<button data-p="${p}" class="${state.plat === p ? "on" : ""}">${I[p]} ${PLATFORMS[p].name}</button>`).join("")}</div>`;
   const headRow = (title, icon) => `<div class="sec-head"><h2>${icon || I.fire} ${title}</h2></div>`;
 
   let body;
-  if (L === "d1") {
+  if (L === "mag") {
+    body = `
+      <section class="magwrap">
+        <div class="magmain">
+          ${S.notice ? `<div class="notice" style="margin-bottom:14px">${esc(S.notice)}</div>` : ""}
+          <div class="mag-top">${platRow}</div>
+          <div class="postfeed" id="grid"></div>
+        </div>
+        ${magSidebar()}
+      </section>`;
+  } else if (L === "d1") {
     body = hero() + catStrip() + `
       <section class="section d1wrap">
         <aside>${recentSidebar()}</aside>
@@ -734,6 +809,12 @@ async function renderHome() {
       } else { grid.className = "grid"; grid.innerHTML = list.map(cardGrid).join(""); }
       return;
     }
+    // تصميم المجلة: منشورات متتالية
+    if (L === "mag") {
+      grid.className = "postfeed";
+      grid.innerHTML = list.length ? list.map(cardPost).join("") : emptyMsg(apps.length);
+      return;
+    }
     // التصاميم الثلاثة: بطاقات المتجر
     grid.className = L === "d3" ? "store-grid tight" : "store-grid";
     grid.innerHTML = list.length ? list.map(cardStore).join("") : emptyMsg(apps.length);
@@ -746,6 +827,7 @@ async function renderHome() {
   // ربط الأحداث
   const setActive = (sel, el) => { view.querySelectorAll(sel).forEach((x) => x.classList.remove("on")); el && el.classList.add("on"); };
   $("#q") && ($("#q").oninput = (e) => { state.q = e.target.value; draw(); });
+  $("#msq") && ($("#msq").oninput = (e) => { state.q = e.target.value; const nq2 = $("#navq"); if (nq2) nq2.value = state.q; draw(); });
   view.querySelector("#pf") && (view.querySelector("#pf").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; state.plat = b.dataset.p; setActive("#pf button", b); draw(); });
   view.querySelector("#cf") && (view.querySelector("#cf").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; state.cat = b.dataset.c; setActive("#cf button", b); draw(); });
   $("#vb") && ($("#vb").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; state.view = b.dataset.view; try { localStorage.setItem("ib_view", state.view); } catch {} setActive("#vb button", b); draw(); });

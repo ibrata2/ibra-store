@@ -1205,7 +1205,7 @@ function drawSettings() {
   const curView = SET.view || "grid";
   const curLayout = SET.layout || "classic";
   const VIEWNAMES = { grid: "مربعات", cover: "صور غلاف", list: "قائمة", sections: "أقسام" };
-  const LAYNAMES = { classic: "بسيط (الحالي)", d1: "تصميم ١ — شبكة + أقسام جانبية", d2: "تصميم ٢ — تصنيفات + مميزة + أحدث", d3: "تصميم ٣ — فلاتر + صف برامج" };
+  const LAYNAMES = { mag: "مجلة — منشورات + سايدبار (مثل diakov) ⭐", d1: "تصميم ١ — شبكة + أقسام جانبية", d2: "تصميم ٢ — تصنيفات + مميزة + أحدث", d3: "تصميم ٣ — فلاتر + صف برامج", classic: "بسيط" };
   main.innerHTML = `<div class="topbar"><h1>إعدادات الموقع</h1></div>
     <div class="sec glass"><h2>${I.palette} شكل الموقع الافتراضي <small>— اللي يشوفه الزائر أول مرة (يكدر يغيّره بنفسه)</small></h2>
       <div class="ed-grid">

@@ -63,7 +63,7 @@ const DEFAULT_SETTINGS = {
   notice: "",
   theme: "gold",
   view: "grid",
-  layout: "classic",
+  layout: "mag",
 };
 
 /* ---------- صلاحيات ---------- */
