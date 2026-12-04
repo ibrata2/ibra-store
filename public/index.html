@@ -858,9 +858,26 @@ async function renderApp(slug) {
     const groups = [], idx = {};
     links.forEach((l) => {
       const key = l.variant || "__d";
-      if (!(key in idx)) { idx[key] = groups.length; groups.push({ variant: l.variant || "", note: l.note || "", links: [] }); }
+      if (!(key in idx)) { idx[key] = groups.length; groups.push({ variant: l.variant || "", note: l.note || "", links: [], seq: groups.length }); }
       groups[idx[key]].links.push(l);
     });
+    // ترتيب تلقائي: التنصيبية أولاً ثم المحمولة ثم إضافة المتصفح ثم أنواع الأندرويد ثم الباقي
+    const rank = (v) => {
+      const t = (v || "").toLowerCase();
+      if (/تنصيب|setup|install|msi/.test(t)) return 0;
+      if (/محمول|portable/.test(t)) return 1;
+      if (/متصفح|browser|extension|إضافة/.test(t)) return 2;
+      if (/arm64|64-بت|aarch64/.test(t)) return 10;
+      if (/كل أجهزة|universal|all-arch/.test(t)) return 11;
+      if (/32-بت|arm32|armeabi|armv7/.test(t)) return 12;
+      if (/x86|انتل|محاكي/.test(t)) return 13;
+      if (/apk|aab|أندرويد|android/.test(t)) return 14;
+      if (/ipa|آيفون|iphone/.test(t)) return 20;
+      if (/dmg|ماك|mac/.test(t)) return 21;
+      if (!v) return 99;              // المجموعة الافتراضية (روابط بدون نوع) بالأخير
+      return 30;
+    };
+    groups.sort((a, b) => (rank(a.variant) - rank(b.variant)) || (a.seq - b.seq));
     box.innerHTML = (note ? `<div class="plat-note">${I.info}<span>${esc(note)}</span></div>` : "") +
       groups.map((g, gi) => {
         const head = g.variant ? `<div class="dl-group-h"><b>${esc(g.variant)}</b>${g.note ? `<small>${esc(g.note)}</small>` : ""}</div>` : "";
