@@ -835,21 +835,25 @@ export default async (req, context) => {
               if (rd && rd.content) readmeMd = Buffer.from(rd.content, "base64").toString("utf8");
               if (!readmeMd) for (const b of [branch, "main", "master"]) { const r = await fetchBytes(`https://raw.githubusercontent.com/${repo}/${b}/README.md`); if (r) { readmeMd = r.buf.toString("utf8"); break; } }
 
-              // نصوص: حدّث فقط إذا طلعت قيمة (نحافظ على التصنيف والحالة والملاحظات اليدوية)
-              const tagline = clean(info.description, 200) || readmeTagline(readmeMd, a.name);
-              if (tagline) { a.tagline = tagline; synced.text = true; }
-              const description = readmeMd ? mdToText(readmeMd).slice(0, 20000) : "";
-              if (description) { a.description = description; synced.text = true; }
-              const feats = readmeFeatures(readmeMd);
-              if (feats && feats.length) a.features = feats;
-              const topics = [...new Set([...(Array.isArray(info.topics) ? info.topics : []), "ابراهيم الخزرجي"])].map((k) => clean(k, 50)).filter(Boolean).slice(0, 20);
-              if (topics.length > 1) a.keywords = topics;
+              // سياسة: نضيف الناقص فقط ولا نستبدل ما ضبطه المطوّر يدوياً.
+              // (التطبيقات المشتقّة مثل IBMC من "أدوات" يبقى شكلها كما صمّمه المطوّر،
+              //  ولا تُسحب صور/وصف الـ README الأصلي فوق محتواه.)
+              // نص: نملأ فقط إذا كان فاضياً
+              if (!clean(a.tagline, 200)) { const tg = clean(info.description, 200) || readmeTagline(readmeMd, a.name); if (tg) { a.tagline = tg; synced.text = true; } }
+              if (!clean(a.description, 50)) { const ds = readmeMd ? mdToText(readmeMd).slice(0, 20000) : ""; if (ds) { a.description = ds; synced.text = true; } }
+              if (!(a.features || []).length) { const fts = readmeFeatures(readmeMd); if (fts && fts.length) a.features = fts; }
+              if (!(a.keywords || []).filter((k) => k && k !== "ابراهيم الخزرجي").length) {
+                const topics = [...new Set([...(Array.isArray(info.topics) ? info.topics : []), "ابراهيم الخزرجي"])].map((k) => clean(k, 50)).filter(Boolean).slice(0, 20);
+                if (topics.length > 1) a.keywords = topics;
+              }
 
-              // الصور (لقطات من داخل التطبيق) من README
-              const imgUrls = readmeImages(readmeMd, repo, branch);
-              const shots = [];
-              for (const u of imgUrls.slice(0, 8)) { if (shots.length >= 5) break; const s = await storeImageFrom(u); if (s) shots.push(s); }
-              if (shots.length) { a.screenshots = shots; if (!a.cover) a.cover = shots[0]; synced.shots = shots.length; }
+              // الصور (لقطات التطبيق): نملأ فقط إذا ما عنده أي صور — لا نستبدل صور المطوّر
+              if (!(a.screenshots || []).length) {
+                const imgUrls = readmeImages(readmeMd, repo, branch);
+                const shots = [];
+                for (const u of imgUrls.slice(0, 8)) { if (shots.length >= 5) break; const s = await storeImageFrom(u); if (s) shots.push(s); }
+                if (shots.length) { a.screenshots = shots; if (!a.cover) a.cover = shots[0]; synced.shots = shots.length; }
+              }
 
               // الأيقونة: ارفع الجديدة فقط إذا تغيّر محتواها (مقارنة بصمة sha256)
               let iconBuf = null, iconType = "";
