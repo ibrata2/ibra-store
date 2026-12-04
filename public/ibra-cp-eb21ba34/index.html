@@ -105,14 +105,14 @@ body{display:block}
 .pblock{border:1px solid var(--line2);border-radius:var(--r);padding:16px;margin-bottom:14px;background:var(--sunken)}
 .pblock>.ph{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-weight:800}
 .pblock>.ph svg{width:22px;height:22px;color:var(--gold)}
-.link-row{display:grid;grid-template-columns:150px 1fr 1.6fr auto;gap:8px;align-items:center;margin-bottom:8px}
+.link-row{display:grid;grid-template-columns:140px 1.3fr 1fr 1.6fr auto;gap:8px;align-items:center;margin-bottom:8px}
 .link-row .input{padding:9px 11px;font-size:.9rem}
 .link-row .ops{display:flex;gap:4px}
 .ibtn{width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);cursor:pointer;display:grid;place-items:center;flex:none}
 .ibtn svg{width:16px;height:16px}
 .ibtn:hover{border-color:var(--gold);color:var(--gold3)}
 .ibtn.bad:hover{border-color:var(--bad);color:var(--bad)}
-@media(max-width:760px){.link-row{grid-template-columns:1fr 1fr}.link-row .u{grid-column:1/-1}}
+@media(max-width:760px){.link-row{grid-template-columns:1fr 1fr}.link-row .u,.link-row [data-k="variant"]{grid-column:1/-1}}
 .tools{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 @media(max-width:760px){.tools{grid-template-columns:1fr}}
 .tool{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--gold-dim)}
@@ -695,6 +695,7 @@ function editApp(app) {
         <div class="links">${(a.platforms[p] || []).map((l, i) => `
           <div class="link-row" data-i="${i}">
             <select class="input" data-k="host">${hostOpts(l.host)}</select>
+            <input class="input" data-k="variant" value="${esc(l.variant || "")}" placeholder="النوع (تلقائي): التنصيبية / المحمولة / أندرويد arm64…" title="نوع الملف — الروابط بنفس النوع تتجمّع كملف واحد له عدة روابط">
             <input class="input" data-k="label" value="${esc(l.label)}" placeholder="اسم الزر (اختياري)">
             <input class="input u" data-k="url" dir="ltr" value="${esc(l.url)}" placeholder="https://… رابط التحميل">
             <div class="ops">

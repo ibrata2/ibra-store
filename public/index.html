@@ -322,6 +322,11 @@ body.is-home #layWrap{display:block}
 .mirror .go svg{width:20px;height:20px}
 .mirror.first{background:var(--gold-dim);border-color:var(--line)}
 .mirror-wrap{display:flex;flex-direction:column;gap:2px}
+.dl-group{margin-bottom:14px}
+.dl-group-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 2px 8px;padding-inline-start:4px;border-inline-start:3px solid var(--gold);padding-block:2px}
+.dl-group-h b{font-size:1rem;color:var(--gold3)}
+.dl-group-h small{color:var(--muted);font-size:.8rem}
+.dl-group .mirror-wrap{margin-bottom:8px}
 .report-link{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;background:none;border:0;cursor:pointer;color:var(--dim);font-size:.76rem;font-weight:600;padding:3px 6px;margin-bottom:4px;border-radius:8px;transition:.2s}
 .report-link svg{width:13px;height:13px}
 .report-link:hover{color:var(--warn)}
@@ -848,16 +853,29 @@ async function renderApp(slug) {
   const drawMirrors = () => {
     const box = $("#mirrors"); if (!box) return;
     const note = (a.platformNotes && a.platformNotes[cur]) || "";
+    const links = a.platforms[cur] || [];
+    // تجميع الروابط حسب نوع الملف (variant): كل نوع = ملف واحد وله عدة روابط (مرايا)
+    const groups = [], idx = {};
+    links.forEach((l) => {
+      const key = l.variant || "__d";
+      if (!(key in idx)) { idx[key] = groups.length; groups.push({ variant: l.variant || "", note: l.note || "", links: [] }); }
+      groups[idx[key]].links.push(l);
+    });
     box.innerHTML = (note ? `<div class="plat-note">${I.info}<span>${esc(note)}</span></div>` : "") +
-      (a.platforms[cur] || []).map((l, i) => {
-        const h = HOSTS[l.host] || HOSTS.other;
-        return `<div class="mirror-wrap">
-          <a class="mirror ${i === 0 ? "first" : ""}" href="/api/go/${a.id}/${l.id}" target="_blank" rel="noopener nofollow">
-            <span class="dot" style="background:${h.color}22;color:${h.color};border:1px solid ${h.color}55">${i + 1}</span>
-            <span><b>${esc(l.label || h.name)}</b><small>${esc(l.note || (i === 0 ? "الرابط الأساسي" : "رابط بديل"))}</small></span>
-            <span class="go">${I.download}</span></a>
-          <button class="report-link" data-report="${l.id}" type="button">${I.warn} ابلاغ عن مشكلة بالرابط</button>
-        </div>`;
+      groups.map((g, gi) => {
+        const head = g.variant ? `<div class="dl-group-h"><b>${esc(g.variant)}</b>${g.note ? `<small>${esc(g.note)}</small>` : ""}</div>` : "";
+        const rows = g.links.map((l, i) => {
+          const h = HOSTS[l.host] || HOSTS.other;
+          const sub = (l.label && l.label !== h.name) ? esc(l.label) : (g.links.length > 1 ? (i === 0 ? "الرابط الأساسي" : "رابط بديل " + i) : esc(l.note || "الرابط الأساسي"));
+          return `<div class="mirror-wrap">
+            <a class="mirror ${gi === 0 && i === 0 ? "first" : ""}" href="/api/go/${a.id}/${l.id}" target="_blank" rel="noopener nofollow">
+              <span class="dot" style="background:${h.color}22;color:${h.color};border:1px solid ${h.color}55">${i + 1}</span>
+              <span><b>${esc(h.name)}</b><small>${sub}</small></span>
+              <span class="go">${I.download}</span></a>
+            <button class="report-link" data-report="${l.id}" type="button">${I.warn} ابلاغ عن مشكلة بالرابط</button>
+          </div>`;
+        }).join("");
+        return `<div class="dl-group">${head}${rows}</div>`;
       }).join("");
   };
   drawMirrors();

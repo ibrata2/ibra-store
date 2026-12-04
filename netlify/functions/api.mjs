@@ -271,8 +271,9 @@ function normalizeApp(input, old = {}) {
         id: clean(l.id, 20) || uid(8),
         host: clean(l.host, 40),
         label: clean(l.label, 60),
+        variant: clean(l.variant, 60),   // نوع الملف: النسخة التنصيبية / المحمولة / أندرويد arm64…
         url: clean(l.url, 2000),
-        note: clean(l.note, 120),
+        note: clean(l.note, 200),
       }))
       .filter((l) => /^https?:\/\//i.test(l.url));
     if (links.length) platforms[p] = links;
@@ -762,7 +763,7 @@ export default async (req, context) => {
         if (!a) return err("غير موجود", 404);
         const p = PLATFORMS.includes(body.platform) ? body.platform : "windows";
         const incoming = (Array.isArray(body.links) ? body.links : [])
-          .map((l) => ({ id: uid(8), host: clean(l.host, 40), label: clean(l.label, 60), url: clean(l.url, 2000), note: clean(l.note, 120) }))
+          .map((l) => ({ id: uid(8), host: clean(l.host, 40), label: clean(l.label, 60), variant: clean(l.variant, 60), url: clean(l.url, 2000), note: clean(l.note, 200) }))
           .filter((l) => /^https?:\/\//i.test(l.url));
         a.platforms = a.platforms || {};
         a.platforms[p] = a.platforms[p] || [];
@@ -815,7 +816,7 @@ export default async (req, context) => {
         for (const p of Object.keys(plats)) {
           if (!PLATFORMS.includes(p)) continue;
           const incoming = (Array.isArray(plats[p]) ? plats[p] : [])
-            .map((l) => ({ id: uid(8), host: clean(l.host, 40), label: clean(l.label, 60), url: clean(l.url, 2000), note: clean(l.note, 120) }))
+            .map((l) => ({ id: uid(8), host: clean(l.host, 40), label: clean(l.label, 60), variant: clean(l.variant, 60), url: clean(l.url, 2000), note: clean(l.note, 200) }))
             .filter((l) => /^https?:\/\//i.test(l.url));
           if (incoming.length) a.platforms[p] = incoming; // روابط جديدة تستبدل القديمة لنفس المنصة
         }

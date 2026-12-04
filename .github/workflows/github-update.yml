@@ -79,6 +79,26 @@ jobs:
             esac
           }
 
+          # تسمية نوع الملف تلقائياً من اسمه (التنصيبية/المحمولة/arm64…) مع شرح
+          variant_of() {
+            local n="${1,,}" plat="$2" V="" NT=""
+            if   [[ "$n" == *browser* || "$n" == *extension* || "$n" == *chrome-ext* || "$n" == *addon* ]]; then V="إضافة المتصفح"; NT="تُضاف للمتصفح لالتقاط الفيديوهات والروابط";
+            elif [[ "$n" == *portable* ]]; then V="النسخة المحمولة"; NT="تعمل بدون تثبيت — شغّلها مباشرة";
+            elif [[ "$n" == *arm64* || "$n" == *aarch64* || "$n" == *arm64-v8a* ]]; then V="أندرويد 64-بت (arm64)"; NT="لأغلب الهواتف الحديثة";
+            elif [[ "$n" == *armeabi* || "$n" == *armv7* || "$n" == *arm32* ]]; then V="أندرويد 32-بت (arm)"; NT="للأجهزة القديمة";
+            elif [[ "$n" == *x86_64* || "$n" == *x86-64* ]]; then V="أندرويد x86_64"; NT="للمحاكيات وأجهزة إنتل";
+            elif [[ "$n" == *universal* || "$n" == *all-arch* || "$n" == *fat* ]]; then V="كل أجهزة الأندرويد"; NT="تعمل على البسيطة والقوية";
+            elif [[ "$n" == *.exe || "$n" == *setup* || "$n" == *install* ]]; then V="النسخة التنصيبية"; NT="التثبيت العادي — موصى بها";
+            elif [[ "$n" == *.msi ]]; then V="حزمة التثبيت MSI"; NT="للتثبيت على الشبكات والأجهزة المُدارة";
+            elif [[ "$n" == *.apk ]]; then V="أندرويد (APK)"; NT="";
+            elif [[ "$n" == *.aab ]]; then V="أندرويد (AAB)"; NT="للرفع على المتجر";
+            elif [[ "$n" == *.ipa ]]; then V="آيفون (IPA)"; NT="يحتاج توقيع بشهادتك";
+            elif [[ "$n" == *.dmg ]]; then V="ماك (DMG)"; NT="";
+            elif [[ "$n" == *.zip ]]; then V="النسخة المحمولة"; NT="مضغوطة — فك الضغط وشغّل";
+            else V="تحميل"; NT=""; fi
+            jq -cn --arg v "$V" --arg t "$NT" '{variant:$v,note:$t}'
+          }
+
           PLATFORMS_JSON="{}"; SIZE=""; ERRS=""
           COUNT=$(echo "$REL" | jq '.assets | length')
           if [ "$COUNT" = "0" ]; then echo "ماكو ملفات مرفقة بالإصدار"; ERRS="no-assets"; fi
@@ -91,6 +111,8 @@ jobs:
             mkdir -p dl; curl -fL --retry 3 -H "$AUTH" -o "dl/$NM" "$URL"
             [ -z "$SIZE" ] && SIZE=$(du -h "dl/$NM" | cut -f1)
             LINKS=$(upload_file "dl/$NM" "$NM")
+            VAR=$(variant_of "$NM" "$P")   # {variant,note} لكل ملف — تنطبق على كل روابطه (المرايا)
+            LINKS=$(echo "$LINKS" | jq --argjson v "$VAR" 'map(. + $v)')
             PLATFORMS_JSON=$(echo "$PLATFORMS_JSON" | jq --arg p "$P" --argjson l "$LINKS" '.[$p] = ((.[$p] // []) + $l)')
             rm -f "dl/$NM"
           done
