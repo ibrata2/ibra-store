@@ -99,7 +99,7 @@ jobs:
             jq -cn --arg v "$V" --arg t "$NT" '{variant:$v,note:$t}'
           }
 
-          PLATFORMS_JSON="{}"; SIZE=""; ERRS=""
+          PLATFORMS_JSON="{}"; SIZE=""; ERRS=""; SEEN_HASHES=""
           COUNT=$(echo "$REL" | jq '.assets | length')
           if [ "$COUNT" = "0" ]; then echo "ماكو ملفات مرفقة بالإصدار"; ERRS="no-assets"; fi
           for i in $(seq 0 $((COUNT-1))); do
@@ -109,6 +109,10 @@ jobs:
             if [ -z "$P" ]; then echo "تخطّي $NM (امتداد غير معروف)"; continue; fi
             echo "تنزيل $NM → $P"
             mkdir -p dl; curl -fL --retry 3 -H "$AUTH" -o "dl/$NM" "$URL"
+            # تجاهل الملفات المكررة بنفس المحتوى (مثل Setup.exe و Setup-1.0.90.exe نفس البصمة) — نرفع واحد بس
+            HSH=$(sha256sum "dl/$NM" | cut -d' ' -f1)
+            if [[ ",$SEEN_HASHES," == *",$HSH,"* ]]; then echo "تخطّي $NM (مكرر — نفس بصمة ملف سبق رفعه)"; rm -f "dl/$NM"; continue; fi
+            SEEN_HASHES="$SEEN_HASHES,$HSH"
             [ -z "$SIZE" ] && SIZE=$(du -h "dl/$NM" | cut -f1)
             LINKS=$(upload_file "dl/$NM" "$NM")
             VAR=$(variant_of "$NM" "$P")   # {variant,note} لكل ملف — تنطبق على كل روابطه (المرايا)
