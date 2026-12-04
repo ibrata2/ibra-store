@@ -329,7 +329,7 @@ function normalizeApp(input, old = {}) {
 }
 
 const publicApp = (a) => {
-  const { clicks, mirrorLog, ratingSum, ratingCount, ...rest } = a;
+  const { clicks, mirrorLog, ratingSum, ratingCount, iconHash, ...rest } = a;
   // تنظيف أي HTML تسرّب من استيراد قديم حتى ينعرض نظيف
   rest.name = stripHtml(rest.name);
   rest.tagline = stripHtml(rest.tagline);
@@ -821,10 +821,58 @@ export default async (req, context) => {
           if (incoming.length) a.platforms[p] = incoming; // روابط جديدة تستبدل القديمة لنفس المنصة
         }
         if (body.size) a.size = clean(body.size, 40);
+
+        // مزامنة تفاصيل التطبيق من المستودع (أيقونة إذا تغيّرت، صور، وصف، مميزات، كلمات) — اختيارية ولا توقف التحديث
+        let synced = { icon: false, shots: 0, text: false };
+        if (a.github && /^[^/]+\/[^/]+$/.test(a.github)) {
+          try {
+            const token = process.env.GITHUB_TOKEN, repo = a.github;
+            const info = await ghJSON(`https://api.github.com/repos/${repo}`, token);
+            if (info) {
+              const branch = info.default_branch || "main";
+              let readmeMd = "";
+              const rd = await ghJSON(`https://api.github.com/repos/${repo}/readme`, token);
+              if (rd && rd.content) readmeMd = Buffer.from(rd.content, "base64").toString("utf8");
+              if (!readmeMd) for (const b of [branch, "main", "master"]) { const r = await fetchBytes(`https://raw.githubusercontent.com/${repo}/${b}/README.md`); if (r) { readmeMd = r.buf.toString("utf8"); break; } }
+
+              // نصوص: حدّث فقط إذا طلعت قيمة (نحافظ على التصنيف والحالة والملاحظات اليدوية)
+              const tagline = clean(info.description, 200) || readmeTagline(readmeMd, a.name);
+              if (tagline) { a.tagline = tagline; synced.text = true; }
+              const description = readmeMd ? mdToText(readmeMd).slice(0, 20000) : "";
+              if (description) { a.description = description; synced.text = true; }
+              const feats = readmeFeatures(readmeMd);
+              if (feats && feats.length) a.features = feats;
+              const topics = [...new Set([...(Array.isArray(info.topics) ? info.topics : []), "ابراهيم الخزرجي"])].map((k) => clean(k, 50)).filter(Boolean).slice(0, 20);
+              if (topics.length > 1) a.keywords = topics;
+
+              // الصور (لقطات من داخل التطبيق) من README
+              const imgUrls = readmeImages(readmeMd, repo, branch);
+              const shots = [];
+              for (const u of imgUrls.slice(0, 8)) { if (shots.length >= 5) break; const s = await storeImageFrom(u); if (s) shots.push(s); }
+              if (shots.length) { a.screenshots = shots; if (!a.cover) a.cover = shots[0]; synced.shots = shots.length; }
+
+              // الأيقونة: ارفع الجديدة فقط إذا تغيّر محتواها (مقارنة بصمة sha256)
+              let iconBuf = null, iconType = "";
+              for (const p of ["build/icon.png", "icon.png", "assets/icon.png", "public/icon.png", "src-tauri/icons/128x128.png", "assets/logo.png", "logo.png"]) {
+                const r = await fetchBytes(`https://raw.githubusercontent.com/${repo}/${branch}/${p}`);
+                if (r && r.buf.length >= 200 && r.buf.length <= 5 * 1024 * 1024 && (/^image\//.test(r.ct) || /\.(png|jpe?g|webp|gif|svg)$/i.test(p))) { iconBuf = r.buf; iconType = /^image\//.test(r.ct) ? r.ct : "image/png"; break; }
+              }
+              if (iconBuf) {
+                const h = crypto.createHash("sha256").update(iconBuf).digest("hex");
+                if (h !== a.iconHash) { // تغيّرت الأيقونة → ارفعها واستبدلها
+                  const key = uid(14);
+                  await store("media").set(key, iconBuf, { metadata: { type: iconType, name: "github-icon", at: now() } });
+                  a.icon = "/api/media/" + key; a.iconHash = h; synced.icon = true;
+                }
+              }
+            }
+          } catch (e) { /* المزامنة اختيارية */ }
+        }
+
         a.mirrorLog = [{ at: now(), platform: "github", version: newVer, ok: 1, errors: clean(body.errors, 1000) }, ...(a.mirrorLog || [])].slice(0, 10);
         a.updatedAt = now();
         await saveApps(apps);
-        return json({ ok: true, version: a.version });
+        return json({ ok: true, version: a.version, synced });
       }
 
       // اكتشاف مستودعات GitHub غير المنشورة بعد
