@@ -1262,8 +1262,10 @@ async function mountTickers() {
   const dot = "<span class='tk-dot'>•</span>";
   // نكرّر العناصر حتى يمتلئ الشريط ويدور بلا توقف حتى لو العناصر قليلة
   const fill = (arr, min = 14) => { if (!arr.length) return arr; let r = [...arr]; while (r.length < min) r = r.concat(arr); return r; };
-  const newsRow = news.length ? [0, 1].map(() => fill(news.slice(0, 15)).map((n) => `<a class="tk-item" data-news="${esc(n.slug)}">${esc(n.title)}</a>`).join(dot)).join(dot) : "<span class='tk-item'>قريباً…</span>";
-  const appsRow = recent.length ? [0, 1].map(() => fill(recent).map((a) => { const d = (a.tagline || a.description || "").replace(/\s+/g, " ").trim().slice(0, 70); return `<a class="tk-item" data-app="${esc(a.slug)}"><bdi class="tk-name">${esc(a.name)}</bdi>${d ? ` — <span class="tk-sub">${esc(d)}</span>` : ""}</a>`; }).join(dot)).join(dot) : "<span class='tk-item'>قريباً…</span>";
+  // بلاطتان متطابقتان تماماً، كل وحدة تنتهي بفاصل — حتى يدور الشريط بسلاسة بلا قفزة عند النهاية (translateX -50% = وحدة كاملة)
+  const tile = (items) => { const u = items.join(dot) + dot; return u + u; };
+  const newsRow = news.length ? tile(fill(news.slice(0, 15)).map((n) => `<a class="tk-item" data-news="${esc(n.slug)}">${esc(n.title)}</a>`)) : "<span class='tk-item'>قريباً…</span>";
+  const appsRow = recent.length ? tile(fill(recent).map((a) => { const d = (a.tagline || a.description || "").replace(/\s+/g, " ").trim().slice(0, 70); return `<a class="tk-item" data-app="${esc(a.slug)}"><bdi class="tk-name">${esc(a.name)}</bdi>${d ? ` — <span class="tk-sub">${esc(d)}</span>` : ""}</a>`; })) : "<span class='tk-item'>قريباً…</span>";
   host.innerHTML = `<div class="wrap"><div class="ticker-wrap">
     <div class="ticker"><span class="tk-lbl tk-news">${I.fire} أخبار</span><div class="tk-track">${newsRow}</div></div>
     <div class="ticker"><span class="tk-lbl tk-apps">${I.download} برامج جديدة</span><div class="tk-track">${appsRow}</div></div>
