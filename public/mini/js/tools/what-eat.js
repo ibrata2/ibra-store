@@ -32,8 +32,11 @@ export default async function (root) {
     L.forEach((f, i) => {
       x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, r, i * a - Math.PI / 2, (i + 1) * a - Math.PI / 2); x.closePath();
       x.fillStyle = COLORS[i % COLORS.length]; x.fill(); x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 2; x.stroke();
-      x.save(); x.rotate(i * a + a / 2 - Math.PI / 2); x.fillStyle = '#fff'; x.font = `700 ${Math.max(11, S / 26)}px Cairo, Tahoma`; x.textAlign = 'right'; x.textBaseline = 'middle'; x.direction = 'rtl';
-      x.fillText(f.length > 14 ? f.slice(0, 13) + '…' : f, r - 12, 0); x.restore();
+      // الكتابة تبقى معدولة: بالنص اليسار نقلبها حتى ما تطلع مقلوبة
+      const mid = i * a + a / 2 - Math.PI / 2, abs = mid + angle, left = Math.cos(abs) < 0;
+      x.save(); x.rotate(left ? mid + Math.PI : mid); x.fillStyle = '#fff'; x.font = `700 ${Math.max(11, S / 26)}px Cairo, Tahoma`; x.textBaseline = 'middle'; x.direction = 'rtl';
+      x.textAlign = left ? 'left' : 'right';
+      x.fillText(f.length > 14 ? f.slice(0, 13) + '…' : f, left ? -(r - 12) : r - 12, 0); x.restore();
     });
     x.beginPath(); x.arc(0, 0, S * 0.07, 0, 7); x.fillStyle = '#fff'; x.fill(); x.restore();
   }
@@ -41,7 +44,9 @@ export default async function (root) {
     if (spinning) return; const L = items(); if (L.length < 2) { skip.clear(); }
     spinning = true; $('#res').classList.add('hidden'); $('#act').classList.add('hidden');
     const n = items().length, a = (Math.PI * 2) / n, pick = Math.floor(Math.random() * n);
-    const target = Math.PI * 2 * (5 + Math.random() * 2) + (Math.PI * 2 - (pick * a + a / 2)) - (angle % (Math.PI * 2));
+    // لفات كاملة + زاوية توكّف السهم بالضبط بنص الأكلة المختارة
+    const cur = ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    const target = Math.PI * 2 * (5 + Math.floor(Math.random() * 3)) + ((Math.PI * 2 - (pick * a + a / 2)) - cur + Math.PI * 4) % (Math.PI * 2);
     const start = angle, dur = 3600, t0 = performance.now();
     const step = (now) => {
       const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 4);
