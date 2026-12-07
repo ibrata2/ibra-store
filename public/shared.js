@@ -4,11 +4,11 @@ const IB = (() => {
     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
 
   const icons = {
-    windows: ico('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'),
-    android: ico('<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>'),
-    ios: ico('<rect x="5.5" y="2.5" width="13" height="19" rx="3"/><path d="M10 5h4"/><circle cx="12" cy="18.3" r=".9"/>'),
-    mac: ico('<rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 19h20l-2-4H4z"/>'),
-    linux: ico('<path d="M4 17l6-6-6-6M12 19h8"/>'),
+    windows: ico('<rect x="3.4" y="3.4" width="7.2" height="7.2" rx="1.2"/><rect x="13.4" y="3.4" width="7.2" height="7.2" rx="1.2"/><rect x="3.4" y="13.4" width="7.2" height="7.2" rx="1.2"/><rect x="13.4" y="13.4" width="7.2" height="7.2" rx="1.2"/>'),
+    android: ico('<path d="M6 10.5a6 6 0 0 1 12 0v6a1.4 1.4 0 0 1-1.4 1.4H7.4A1.4 1.4 0 0 1 6 16.5z"/><path d="M9 5l1.3 2M15 5l-1.3 2"/><path d="M4 11.5v3.5M20 11.5v3.5"/><path d="M10 18v2.5M14 18v2.5"/><circle cx="10" cy="10" r=".55" fill="currentColor" stroke="none"/><circle cx="14" cy="10" r=".55" fill="currentColor" stroke="none"/>'),
+    ios: ico('<path d="M14.8 4.4c.1 1-.3 2-1 2.6-.7.7-1.7 1.2-2.6 1.1-.1-1 .3-2 1-2.6.7-.7 1.7-1.2 2.6-1.1z"/><path d="M18.1 16.2c-.5 1.1-1.1 2.1-2 2.7-.7.5-1.4.4-2.1.1-.7-.3-1.3-.3-2 0-.9.4-1.6.3-2.2-.1C6.3 17.6 5 14.7 5 12.1c0-2.5 1.7-3.8 3.2-3.8.9 0 1.7.6 2.6.6s1.6-.6 2.7-.6c.8 0 2 .2 2.9 1.4-2.5 1.5-2.1 4.9.8 6.5z"/>'),
+    mac: ico('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 4.3v15.4"/><path d="M7.6 9.6v2M14.8 9.6v2.6"/><path d="M8 15c2.3 1.6 5.7 1.6 8 0"/>'),
+    linux: ico('<path d="M9.3 5.2a2.7 2.7 0 0 1 5.4 0v2.6c0 1 .5 1.6 1.3 2.6 1.1 1.3 1.9 2.5 1.9 4.3 0 2.4-2.6 4.3-6 4.3S5.9 17.1 5.9 14.7c0-1.8.8-3 1.9-4.3.8-1 1.5-1.6 1.5-2.6z"/><circle cx="10.6" cy="7.2" r=".55" fill="currentColor" stroke="none"/><circle cx="13.4" cy="7.2" r=".55" fill="currentColor" stroke="none"/><path d="M11 9l1 .9 1-.9"/>'),
     web: ico('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
     tv: ico('<rect x="2.5" y="5" width="19" height="13" rx="2"/><path d="M8 21h8M8.5 2.5 12 5l3.5-2.5"/>'),
     download: ico('<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>'),
