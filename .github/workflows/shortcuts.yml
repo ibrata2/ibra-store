@@ -1,0 +1,39 @@
+# يبني ملفات اختصارات الآيفون الموقّعة من مجلد shortcuts-src ويحطها بالموقع (public/sc)
+name: shortcuts
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["shortcuts-src/**", ".github/workflows/shortcuts.yml"]
+permissions:
+  contents: write
+concurrency: { group: shortcuts, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "stable", check-latest: true }
+      - name: Build Cherri
+        run: |
+          git clone --depth 1 https://github.com/electrikmilk/cherri /tmp/cherri
+          cd /tmp/cherri && GOTOOLCHAIN=auto go build -o /usr/local/bin/cherri . && cherri --version || true
+      - name: Compile + sign
+        run: |
+          mkdir -p public/sc
+          ok=0; fail=0
+          for f in shortcuts-src/*.cherri; do
+            slug=$(basename "$f" .cherri)
+            echo "::group::$slug"
+            if cherri "$f" --share=anyone -o "public/sc/$slug.shortcut"; then ok=$((ok+1)); else fail=$((fail+1)); echo "FAILED $slug"; fi
+            echo "::endgroup::"
+          done
+          ls -la public/sc
+          echo "ok=$ok fail=$fail"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/sc
+          git diff --cached --quiet || (git commit -m "تحديث ملفات الاختصارات الموقعة" && git pull --rebase && git push)
