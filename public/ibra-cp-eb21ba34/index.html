@@ -936,7 +936,8 @@ async function drawShortcuts() {
 function listShortcuts() {
   const gets = SCS.reduce((t, x) => t + (x.gets || 0), 0);
   main.innerHTML = `
-    <div class="topbar"><h1>اختصارات الآيفون</h1><span class="sp"></span><a class="btn" href="/shortcuts" target="_blank">${I.eye} الصفحة</a><button class="btn gold" id="newSc">${I.plus} اختصار جديد</button></div>
+    <div class="topbar"><h1>اختصارات الآيفون</h1><span class="sp"></span><a class="btn" href="/shortcuts" target="_blank">${I.eye} الصفحة</a><button class="btn" id="bulkSc">${I.link} لصق روابط كثيرة</button><button class="btn gold" id="newSc">${I.plus} اختصار جديد</button></div>
+    ${(() => { const left = SCS.filter((x) => !x.link && x.kind !== "automation"); return left.length ? `<div class="glass" style="padding:12px 18px;margin-bottom:14px"><b>باقي بدون رابط iCloud (${left.length}):</b> <span class="sub">${left.map((x) => esc(x.name)).join(" · ")}</span></div>` : ""; })()}
     <div class="glass" style="padding:14px 18px;margin-bottom:14px;line-height:1.9">
       <b>شلون تضيف اختصار؟</b> بالآيفون افتح تطبيق الاختصارات ← اضغط مطولاً على الاختصار ← <b>مشاركة</b> ← <b>نسخ رابط iCloud</b>.
       بعدها اضغط «اختصار جديد» والصق الرابط — الاسم واللون والأيقونة يتعبّون لحالهم.
@@ -954,6 +955,23 @@ function listShortcuts() {
         </div>
       </div>`).join("") : '<div class="empty glass"><div class="big">⚡</div>ماكو اختصارات بعد — اضغط «اختصار جديد» والصق رابط iCloud</div>'}</div>`;
   $("#newSc").onclick = () => editShortcut(null);
+  $("#bulkSc").onclick = () => {
+    main.innerHTML = `<div class="topbar"><button class="btn sm ghost" id="back">→ رجوع</button><h1>لصق روابط كثيرة</h1></div>
+      <div class="sec glass"><p class="sub" style="margin-top:0;line-height:1.9">الصق روابط iCloud للاختصارات اللي سويتها بآيفونك — كل رابط بسطر. إذا سمّيت الاختصار بالآيفون نفس اسمه بالموقع، الرابط ينحط عليه تلقائياً. وتكدر تكتب: <b>الاسم | الرابط</b></p>
+      <textarea class="input" id="bulkTx" dir="auto" style="min-height:220px" placeholder="https://www.icloud.com/shortcuts/...&#10;واتساب بدون حفظ الرقم | https://www.icloud.com/shortcuts/..."></textarea>
+      <div style="margin-top:12px"><button class="btn gold" id="bulkGo">${I.check} حفظ الروابط</button></div><div id="bulkRes" style="margin-top:14px"></div></div>`;
+    $("#back").onclick = () => listShortcuts();
+    $("#bulkGo").onclick = async () => {
+      const text = $("#bulkTx").value.trim(); if (!text) return toast("الصق الروابط أول", true);
+      $("#bulkGo").disabled = true; $("#bulkRes").innerHTML = '<div class="spinner"></div>';
+      try {
+        const r = await api("/admin/shortcuts/bulk", { method: "POST", body: { text } });
+        $("#bulkRes").innerHTML = r.results.map((x) => `<div style="padding:6px 0;border-bottom:1px solid var(--line2)">${x.ok ? "✅" : "⚠️"} ${esc(x.msg)}</div>`).join("");
+        SCS = await api("/admin/shortcuts"); toast("انحفظت ✔");
+      } catch (er) { toast(er.message, true); $("#bulkRes").innerHTML = ""; }
+      $("#bulkGo").disabled = false;
+    };
+  };
   $("#scl").onclick = async (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.edit) editShortcut(SCS.find((x) => x.id === b.dataset.edit));

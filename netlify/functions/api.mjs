@@ -807,6 +807,34 @@ export default async (req, context) => {
       if (path === "/admin/shortcuts/icloud" && m === "POST") {
         try { return json(await icloudMeta(body.url)); } catch (e) { return err(e.message); }
       }
+      // لصق روابط كثيرة مرة وحدة: كل سطر «رابط» أو «الاسم | رابط» — يطابق بالاسم ويحط الرابط
+      if (path === "/admin/shortcuts/bulk" && m === "POST") {
+        const norm = (t) => String(t || "").replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[^\p{L}\p{N}]+/gu, "").toLowerCase();
+        const list = await loadSC();
+        const out = [];
+        for (const line of String(body.text || "").split(/\n+/).map((l) => l.trim()).filter(Boolean).slice(0, 120)) {
+          const id = icloudId(line);
+          if (!id) { out.push({ line, ok: false, msg: "ماكو رابط iCloud بهذا السطر" }); continue; }
+          const link = `https://www.icloud.com/shortcuts/${id}`;
+          let name = line.includes("|") ? line.split("|")[0].trim() : "";
+          let meta = null;
+          try { meta = await icloudMeta(link); } catch {}
+          if (!name) name = meta?.name || "";
+          const x = list.find((y) => norm(y.name) === norm(name) && name) || list.find((y) => y.icloudId === id);
+          if (x) {
+            x.link = link; x.icloudId = id; x.published = true; x.updatedAt = now();
+            if (meta?.icon && !x.icon) x.icon = meta.icon;
+            out.push({ line, ok: true, msg: "انحط الرابط على «" + x.name + "»" });
+          } else if (name) {
+            const n = normalizeSC({ name, link, color: meta?.color || "#e60012", icon: meta?.icon || "", category: "أدوات" });
+            while (list.some((y) => y.slug === n.slug)) n.slug += "-" + uid(3).toLowerCase();
+            list.unshift(n);
+            out.push({ line, ok: true, msg: "انضاف اختصار جديد «" + name + "» — كمّل وصفه من التعديل" });
+          } else out.push({ line, ok: false, msg: "ما عرفت اسم الاختصار — اكتبه هيج: الاسم | الرابط" });
+        }
+        await saveSC(list);
+        return json({ results: out });
+      }
       if (path === "/admin/shortcuts" && m === "POST") {
         if (!clean(body.name)) return err("اكتب اسم الاختصار");
         if (!icloudId(body.link) && !(Array.isArray(body.actions) && body.actions.length)) return err("حط رابط iCloud للاختصار أو خطوات صنعه");
