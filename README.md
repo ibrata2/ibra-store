@@ -7,6 +7,7 @@
 | الملف | الشغل |
 |---|---|
 | `public/index.html` | الموقع العام (الرئيسية، صفحة كل برنامج، الطلبات، عن المطور) |
+| `public/shortcuts/` | قسم **اختصارات** — 21 أداة ويب بلمسة وحدة (صور، صوت، باركود، يومية)، تنضاف للشاشة الرئيسية وتشتغل بدون نت |
 | `public/ibra-cp-eb21ba34/` | **لوحة الإدارة** — رابط سري، ما مربوط بأي مكان بالموقع |
 | `netlify/functions/api.mjs` | السيرفر — يحفظ كل شي داخل Netlify (Netlify Blobs) |
 | `.github/workflows/mirror.yml` | الرفع التلقائي من رابط GitHub إلى Google Drive / Gofile / Catbox… |

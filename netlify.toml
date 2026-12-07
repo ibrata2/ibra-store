@@ -44,3 +44,4 @@
   from = "/news"
   to = "/index.html"
   status = 200
+
