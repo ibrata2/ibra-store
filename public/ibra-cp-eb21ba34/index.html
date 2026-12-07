@@ -177,6 +177,7 @@ pre.post{white-space:pre-wrap;background:var(--sunken);border:1px solid var(--li
     <button class="tab" data-t="mini"></button>
     <button class="tab" data-t="news"></button>
     <button class="tab" data-t="requests"></button>
+    <button class="tab" data-t="comments"></button>
     <button class="tab" data-t="reports"></button>
     <button class="tab" data-t="nav"></button>
     <button class="tab" data-t="settings"></button>
@@ -236,7 +237,7 @@ function guessCats(a) {
   return [...out];
 }
 
-const TABS = { apps: [I.grid, "التطبيقات"], distribute: [I.folder, "توزيع الأقسام"], shortcuts: [I.ios, "اختصارات الآيفون"], mini: [I.grid, "التطبيقات الأونلاين"], news: [I.fire, "الأخبار التقنية"], requests: [I.chat, "الطلبات"], reports: [I.warn, "بلاغات الروابط"], nav: [I.menu, "الأقسام والقوائم"], settings: [I.gear, "إعدادات الموقع"], backup: [I.cloud, "نسخة احتياطية"] };
+const TABS = { apps: [I.grid, "التطبيقات"], distribute: [I.folder, "توزيع الأقسام"], shortcuts: [I.ios, "اختصارات الآيفون"], mini: [I.grid, "التطبيقات الأونلاين"], news: [I.fire, "الأخبار التقنية"], requests: [I.chat, "الطلبات"], comments: [I.chat, "التعليقات"], reports: [I.warn, "بلاغات الروابط"], nav: [I.menu, "الأقسام والقوائم"], settings: [I.gear, "إعدادات الموقع"], backup: [I.cloud, "نسخة احتياطية"] };
 const NEWS_CATS = ["الذكاء الاصطناعي", "البرامج والتطبيقات", "الهواتف", "الأمن السيبراني", "الحواسيب والأجهزة", "الإنترنت والشبكات", "الألعاب", "عام تقني"];
 // مستودعات GitHub للتطبيقات المنشورة — تتعبّى تلقائياً بخانة التعديل حتى ما تحتاج تجيبها يدوي
 const GH_REPOS = {
@@ -277,7 +278,7 @@ async function refresh() {
 function openTab(t) {
   TAB = t;
   $$(".side .tab").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
-  ({ apps: drawApps, distribute: drawDistribute, shortcuts: drawShortcuts, mini: drawMini, news: drawNews, requests: drawRequests, reports: drawReports, nav: drawNav, settings: drawSettings, backup: drawBackup })[t]();
+  ({ apps: drawApps, distribute: drawDistribute, shortcuts: drawShortcuts, mini: drawMini, news: drawNews, requests: drawRequests, reports: drawReports, comments: drawComments, nav: drawNav, settings: drawSettings, backup: drawBackup })[t]();
   scrollTo(0, 0);
 }
 
@@ -1460,6 +1461,52 @@ function drawSettings() {
 }
 
 /* ========== نسخة احتياطية ========== */
+/* ========== التعليقات ========== */
+let CMS = [], cmFilter = "all", cmQ = "";
+async function drawComments() {
+  main.innerHTML = '<div class="topbar"><h1>التعليقات</h1></div><div class="spinner"></div>';
+  try { CMS = await api("/admin/comments"); } catch (er) { main.innerHTML = `<div class="empty glass">${esc(er.message)}</div>`; return; }
+  listComments();
+}
+function listComments() {
+  const q = cmQ.trim().toLowerCase();
+  const L = CMS.filter((c) => (cmFilter === "all" || (cmFilter === "hidden" ? c.hidden : cmFilter === "noreply" ? !c.reply && !c.hidden : cmFilter === "flagged" ? c.flagged : true)) && (!q || [c.text, c.author, c.appName].join(" ").toLowerCase().includes(q)));
+  const cnt = (f) => CMS.filter((c) => f === "hidden" ? c.hidden : f === "noreply" ? !c.reply && !c.hidden : f === "flagged" ? c.flagged : true).length;
+  main.innerHTML = `
+    <div class="topbar"><h1>التعليقات</h1><span class="sp"></span><input class="input" id="cmq" placeholder="بحث بالتعليقات…" value="${esc(cmQ)}" style="max-width:260px"></div>
+    <div class="filters" id="cmf" style="margin-bottom:14px">${[["all", "الكل"], ["noreply", "بدون رد"], ["hidden", "مخفية"], ["flagged", "مشبوهة"]].map(([k, n]) => `<button data-f="${k}" class="${cmFilter === k ? "on" : ""}">${n} (${cnt(k)})</button>`).join("")}</div>
+    ${L.length ? L.map((c) => `
+      <div class="glass" style="padding:14px 16px;margin-bottom:10px;${c.hidden ? "opacity:.6" : ""}" data-app="${esc(c.appId)}" data-id="${esc(c.id)}">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.88rem">
+          <b>${esc(c.author)}</b>${c.username ? `<span class="chip" dir="ltr">@${esc(c.username)}</span>` : '<span class="chip">زائر</span>'}
+          ${c.stars ? `<span style="color:#ffb800">${"★".repeat(c.stars)}</span>` : ""}
+          <span class="sub">على</span><a href="/app/${encodeURIComponent(c.appSlug)}" target="_blank" class="chip gold">${esc(c.appName)}</a>
+          <span class="sub">${fmtDate(c.createdAt)}</span>${c.likes ? `<span class="chip">👍 ${c.likes}</span>` : ""}${c.hidden ? '<span class="chip" style="color:var(--bad)">مخفي</span>' : ""}${c.pinned ? '<span class="chip gold">📌 مثبّت</span>' : ""}
+        </div>
+        <p style="margin:8px 0;white-space:pre-wrap;line-height:1.8">${esc(c.text)}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start">
+          <textarea class="input" data-reply rows="1" style="flex:1;min-width:220px;min-height:40px" placeholder="رد المطوّر (يظهر تحت التعليق)">${esc(c.reply || "")}</textarea>
+          <button class="btn sm gold" data-save>${I.send} حفظ الرد</button>
+          <button class="btn sm" data-pin>${c.pinned ? "إلغاء التثبيت" : "📌 تثبيت"}</button>
+          <button class="btn sm" data-hide>${c.hidden ? "إظهار" : "إخفاء"}</button>
+          <button class="btn sm danger" data-del>${I.trash}</button>
+        </div>
+      </div>`).join("") : '<div class="empty glass"><div class="big">💬</div>ماكو تعليقات هنا</div>'}`;
+  $("#cmq").oninput = (e) => { cmQ = e.target.value; const pos = e.target.selectionStart; listComments(); const n = $("#cmq"); n.focus(); n.setSelectionRange(pos, pos); };
+  $("#cmf").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { cmFilter = b.dataset.f; listComments(); } };
+  main.onclick = async (e) => {
+    const box = e.target.closest("[data-id]"); if (!box || !box.dataset.app || TAB !== "comments") return;
+    const c = CMS.find((x) => x.id === box.dataset.id && x.appId === box.dataset.app); if (!c) return;
+    const url = `/admin/comments/${encodeURIComponent(c.appId)}/${encodeURIComponent(c.id)}`;
+    try {
+      if (e.target.closest("[data-save]")) { const reply = box.querySelector("[data-reply]").value; await api(url, { method: "PUT", body: { reply } }); c.reply = reply; toast("انحفظ الرد ✔"); listComments(); }
+      else if (e.target.closest("[data-hide]")) { await api(url, { method: "PUT", body: { hidden: !c.hidden } }); c.hidden = !c.hidden; if (!c.hidden) c.flagged = false; listComments(); }
+      else if (e.target.closest("[data-pin]")) { await api(url, { method: "PUT", body: { pinned: !c.pinned } }); c.pinned = !c.pinned; listComments(); }
+      else if (e.target.closest("[data-del]")) { if (!confirm("تحذف التعليق نهائياً؟")) return; await api(url, { method: "DELETE" }); CMS = CMS.filter((x) => x !== c); listComments(); toast("انحذف"); }
+    } catch (er) { toast(er.message, true); }
+  };
+}
+
 /* ========== الأقسام والقوائم ========== */
 const NAV_ICONS = ["home", "windows", "gamepad", "news", "android", "ios", "mac", "bolt", "cap", "puzzle", "chat", "info", "mail", "folder", "star", "fire", "tv", "web", "shield", "image", "play", "download", "gear", "user", "tag", "check", "edit", "grid", "medal", "clock"];
 const NAV_PLACES = [["sidebar", "القائمة الجانبية"], ["mobile", "شريط الموبايل"], ["header", "الهيدر"], ["footer", "الفوتر"]];

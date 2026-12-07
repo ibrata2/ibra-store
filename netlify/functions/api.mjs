@@ -569,6 +569,15 @@ const publicApp = (a) => {
 const loadRaters = () => getJSON("data", "raters", {});
 const saveRaters = (r) => setJSON("data", "raters", r);
 
+/* ---------- التعليقات على منشورات البرامج ---------- */
+const loadComments = (appId) => getJSON("comments", "app:" + appId, []);
+const saveComments = (appId, list) => setJSON("comments", "app:" + appId, list);
+const BAD_WORDS = /\b(fuck|shit|porn)\b/i; // التعليقات الثانية يراجعها المدير من اللوحة
+const publicComment = (c, viewer, raters) => ({
+  id: c.id, author: c.author, registered: !!c.username, text: c.text, stars: (raters && raters[c.viewer]) || c.stars || 0,
+  createdAt: c.createdAt, editedAt: c.editedAt || "", reply: c.reply || "", replyAt: c.replyAt || "", pinned: !!c.pinned,
+  likes: (c.likes || []).length, liked: !!(viewer && (c.likes || []).includes(viewer)), mine: !!(viewer && c.viewer === viewer),
+});
 /* ---------- الطلبات (طلبات التطبيقات) ---------- */
 const publicReq = (r, viewer, appsById) => ({
   id: r.id,
@@ -728,6 +737,55 @@ export default async (req, context) => {
       const out = publicApp(a);
       out.rating.mine = raters0[a.id]?.[viewer0] || 0;
       return json(out);
+    }
+
+    // التعليقات
+    if ((mm = path.match(/^\/apps\/([^/]+)\/comments$/)) && (m === "GET" || m === "POST")) {
+      const apps = await loadApps();
+      const a = apps.find((x) => (x.id === mm[1] || x.slug === decodeURIComponent(mm[1])) && x.published);
+      if (!a) return err("التطبيق غير موجود", 404);
+      const u = await getUser(req);
+      const ipHash = crypto.createHash("sha256").update(ip).digest("hex").slice(0, 16);
+      const viewer = u ? "u:" + u.username : "ip:" + ipHash;
+      const raters = (await loadRaters())[a.id] || {};
+      let list = await loadComments(a.id);
+      if (m === "GET") {
+        const vis = list.filter((c) => !c.hidden).sort((x, y) => (y.pinned - x.pinned) || y.createdAt.localeCompare(x.createdAt));
+        return json({ count: vis.length, items: vis.map((c) => publicComment(c, viewer, raters)) });
+      }
+      if (body.website) return json({ ok: true }); // فخ السبام
+      const text = clean(body.text, 1500).replace(/\n{3,}/g, "\n\n");
+      if (text.length < 2) return err("اكتب تعليقك أول");
+      const recent = list.filter((c) => c.ipHash === ipHash && Date.now() - Date.parse(c.createdAt) < 30_000);
+      if (recent.length) return err("انتظر شوية قبل تعليق ثاني", 429);
+      if (list.filter((c) => c.ipHash === ipHash && Date.now() - Date.parse(c.createdAt) < 86_400_000).length >= 10) return err("وصلت الحد اليومي للتعليقات على هذا البرنامج", 429);
+      const stars = Math.round(+body.stars || 0);
+      const c = {
+        id: uid(10), author: u ? u.name : (clean(body.name, 40) || "زائر"), username: u ? u.username : null, viewer, ipHash,
+        text, stars: stars >= 1 && stars <= 5 ? stars : 0, likes: [], reply: "", hidden: BAD_WORDS.test(text), flagged: BAD_WORDS.test(text), createdAt: now(),
+      };
+      // التقييم ويه التعليق ينحسب بتقييم البرنامج (نفس نظام النجوم)
+      if (c.stars) {
+        const all = await loadRaters(); const byApp = (all[a.id] = all[a.id] || {}); const prev = byApp[viewer] || 0;
+        a.ratingSum = (a.ratingSum || 0) + c.stars - prev; if (!prev) a.ratingCount = (a.ratingCount || 0) + 1;
+        byApp[viewer] = c.stars; raters[viewer] = c.stars; await saveRaters(all);
+      }
+      list.push(c); await saveComments(a.id, list);
+      a.commentsCount = list.filter((x) => !x.hidden).length; await saveApps(apps);
+      return json({ ...publicComment(c, viewer, raters), pending: c.hidden, rating: { avg: a.ratingCount ? +(a.ratingSum / a.ratingCount).toFixed(1) : 0, count: a.ratingCount || 0, mine: raters[viewer] || 0 } });
+    }
+    if ((mm = path.match(/^\/apps\/([^/]+)\/comments\/([^/]+)(\/like)?$/)) && (m === "DELETE" || m === "PUT" || (m === "POST" && mm[3]))) {
+      const apps = await loadApps();
+      const a = apps.find((x) => x.id === mm[1] && x.published); if (!a) return err("غير موجود", 404);
+      const u = await getUser(req);
+      const viewer = u ? "u:" + u.username : "ip:" + crypto.createHash("sha256").update(ip).digest("hex").slice(0, 16);
+      const list = await loadComments(a.id); const c = list.find((x) => x.id === mm[2]); if (!c || c.hidden) return err("التعليق غير موجود", 404);
+      if (mm[3]) { c.likes = c.likes || []; const i = c.likes.indexOf(viewer); if (i >= 0) c.likes.splice(i, 1); else c.likes.push(viewer); await saveComments(a.id, list); return json({ likes: c.likes.length, liked: i < 0 }); }
+      if (c.viewer !== viewer) return err("ما تكدر تعدّل تعليق غيرك", 403);
+      if (m === "DELETE") { list.splice(list.indexOf(c), 1); await saveComments(a.id, list); a.commentsCount = list.filter((x) => !x.hidden).length; await saveApps(apps); return json({ ok: true }); }
+      const text = clean(body.text, 1500); if (text.length < 2) return err("اكتب تعليقك أول");
+      c.text = text; c.editedAt = now(); if (BAD_WORDS.test(text)) c.hidden = c.flagged = true;
+      await saveComments(a.id, list); return json(publicComment(c, viewer, (await loadRaters())[a.id] || {}));
     }
 
     // تقييم بالنجوم
@@ -1423,6 +1481,24 @@ export default async (req, context) => {
         return json({ ok: true });
       }
 
+      if (path === "/admin/comments" && m === "GET") {
+        const apps = await loadApps(); const out = [];
+        for (const a of apps) for (const c of await loadComments(a.id)) out.push({ ...c, appId: a.id, appName: a.name, appSlug: a.slug, likes: (c.likes || []).length, viewer: undefined, ipHash: undefined });
+        out.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
+        return json(out.slice(0, 500));
+      }
+      if ((mm = path.match(/^\/admin\/comments\/([^/]+)\/([^/]+)$/)) && (m === "PUT" || m === "DELETE")) {
+        const apps = await loadApps(); const a = apps.find((x) => x.id === mm[1]); if (!a) return err("غير موجود", 404);
+        const list = await loadComments(a.id); const c = list.find((x) => x.id === mm[2]); if (!c) return err("التعليق غير موجود", 404);
+        if (m === "DELETE") list.splice(list.indexOf(c), 1);
+        else {
+          if (body.reply !== undefined) { c.reply = clean(body.reply, 1500); c.replyAt = c.reply ? now() : ""; }
+          if (body.hidden !== undefined) { c.hidden = !!body.hidden; if (!c.hidden) c.flagged = false; }
+          if (body.pinned !== undefined) c.pinned = !!body.pinned;
+        }
+        await saveComments(a.id, list); a.commentsCount = list.filter((x) => !x.hidden).length; await saveApps(apps);
+        return json({ ok: true });
+      }
       if (path === "/admin/nav" && m === "GET") return json(await loadNav());
       if (path === "/admin/nav" && m === "PUT") {
         const items = normalizeNav(body.items);

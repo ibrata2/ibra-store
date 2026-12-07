@@ -427,6 +427,30 @@ if(window.top!==window.self){try{window.top.location.replace(location.href);}cat
 .sc-act p{margin:0;color:var(--muted);font-size:.92rem;line-height:1.7}
 .sc-intro{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:16px 18px;margin-bottom:16px}
 @media(max-width:560px){.sc-grid{grid-template-columns:1fr 1fr;gap:10px}.sc-tile{min-height:118px;padding:12px;border-radius:20px}.sc-tile b{font-size:.98rem}.sc-tile small{display:none}}
+
+/* ===== التعليقات ===== */
+.cm-sec{margin-top:22px;padding:20px}
+.cm-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.cm-head h2{font-family:var(--head);font-size:1.2rem;display:flex;align-items:center;gap:8px;margin:0}
+.cm-head h2 svg{width:20px;height:20px;color:var(--gold)}
+.cm-form{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--line2);border-radius:16px;background:var(--sunken);position:relative;margin-bottom:14px}
+.cm-guest{display:flex;gap:8px;flex-wrap:wrap}.cm-guest .input{flex:1;min-width:180px}
+.cm-rate{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:.9rem}
+.rate-stars.sm{margin:0}.rate-stars.sm .star-ic{width:24px;height:24px}
+.cm-actions{display:flex;justify-content:space-between;align-items:center}
+.cm{display:flex;gap:12px;padding:14px 4px;border-top:1px solid var(--line2)}
+.cm.pinned{background:var(--gold-dim);border-radius:14px;padding:14px 10px}
+.cm-av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--acc-hi),var(--gold))}
+.cm-body{flex:1;min-width:0}
+.cm-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.85rem}
+.cm-meta time{color:var(--dim);font-size:.78rem}
+.cm-st{color:#ffb800;letter-spacing:1px;font-size:.85rem}.cm-st i{color:var(--line2);font-style:normal}
+.cm-text{margin:6px 0 0;white-space:pre-wrap;line-height:1.85;word-break:break-word}
+.cm-acts{display:flex;gap:6px;margin-top:8px}
+.cm-acts button{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line2);background:var(--panel);color:var(--muted);border-radius:999px;padding:5px 12px;font:700 .78rem var(--font);cursor:pointer}
+.cm-acts button svg{width:14px;height:14px}
+.cm-acts .cm-like.on{color:var(--gold);border-color:var(--gold);background:var(--gold-dim)}
+.cm .reply{margin-top:8px}
 </style>
 </head>
 <body>
@@ -880,7 +904,7 @@ const cardGrid = (a, i = 0) => `
     <p class="tag">${esc(a.tagline || a.description?.slice(0, 120) || "")}</p>
     ${a.status ? statusBadge(a.status, true) : ""}
     ${starDisplay(a.rating)}
-    <div class="bottom">${platIcons(a)}<span class="dl-count">${I.download}${fmtNum(a.downloads)}</span></div>
+    <div class="bottom">${platIcons(a)}<span class="dl-count">${a.commentsCount ? `${I.chat}${fmtNum(a.commentsCount)} &nbsp;` : ""}${I.download}${fmtNum(a.downloads)}</span></div>
   </article>`;
 const cardStore = (a, i = 0) => `
   <article class="scard glass fade" style="animation-delay:${Math.min(i, 12) * 40}ms" data-slug="${esc(a.slug)}">
@@ -938,6 +962,7 @@ const cardPost = (a, i = 0) => {
       <span>${I.eye || I.download} ${fmtNum(a.views || 0)}</span>
       <span>${I.download} ${fmtNum(a.downloads || 0)}</span>
       ${a.rating?.count ? `<span class="pc-likes">${I.fire} ${fmtNum(a.rating.count)}</span>` : ""}
+      ${a.commentsCount ? `<span title="تعليقات">${I.chat} ${fmtNum(a.commentsCount)}</span>` : ""}
       <span class="pc-platrow">${platIcons(a)}</span>
     </div>
   </article>`;
@@ -1262,7 +1287,19 @@ async function renderApp(slug) {
         <div class="rate-info" id="rateInfo"></div>
       </div>
     </aside>
-  </div>`;
+  </div>
+  <section class="cm-sec glass fade" id="cmSec" aria-labelledby="cmH">
+    <div class="cm-head"><h2 id="cmH">${I.chat} التعليقات والتقييمات <span class="chip" id="cmCount">${a.commentsCount || 0}</span></h2><span class="sub" id="cmAvg"></span></div>
+    <form class="cm-form" id="cmForm" autocomplete="off">
+      <div class="cm-who" id="cmWho"></div>
+      <div class="cm-rate"><span>تقييمك:</span><div class="rate-stars sm" id="cmStars">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-s="${n}" aria-label="${n} نجوم">${STAR}</button>`).join("")}</div><small class="sub">(اختياري)</small></div>
+      <textarea class="input" name="text" maxlength="1500" rows="3" required placeholder="شنو رأيك بالبرنامج؟ اشتغل عندك؟ اكتب ملاحظتك أو مشكلتك…"></textarea>
+      <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+      <div class="cm-actions"><small class="sub" id="cmLeft">1500</small><button class="btn gold" type="submit">${I.send} نشر التعليق</button></div>
+    </form>
+    <div class="cm-sort filters" id="cmSort" style="padding-bottom:4px"><button data-o="new" class="on">الأحدث</button><button data-o="top">الأكثر إعجاباً</button><button data-o="stars">الأعلى تقييماً</button></div>
+    <div id="cmList"><div class="spinner"></div></div>
+  </section>`;
 
   const drawMirrors = () => {
     const box = $("#mirrors"); if (!box) return;
@@ -1334,8 +1371,10 @@ async function renderApp(slug) {
   wireShare(view);
 
   // تقييم بالنجوم
+  let rateRefresh = null;
   (() => {
     const box = $("#rateStars"), info = $("#rateInfo"); let mine = a.rating?.mine || 0;
+    rateRefresh = (r) => { a.rating = { ...a.rating, ...r }; mine = r.mine || mine; paint(); status(); };
     const paint = (hover) => { const v = hover || mine; box.querySelectorAll("button").forEach((b, i) => b.classList.toggle("f", i < v)); };
     const status = () => { const r = a.rating || {}; info.innerHTML = `${r.count ? `<b>${(r.avg || 0).toFixed(1)}</b> من ٥ · ${r.count} تقييم` : "كن أول من يقيّم"}${mine ? ` <span class="minetag">تقييمك: ${mine}★</span>` : ""}`; };
     paint(); status();
@@ -1351,6 +1390,7 @@ async function renderApp(slug) {
       };
     });
   })();
+  mountComments(a, () => rateRefresh);
 
   // عارض الصور
   let li = 0;
@@ -1362,6 +1402,72 @@ async function renderApp(slug) {
   $("#lbP").onclick = () => show(li - 1);
   lb.onclick = (e) => { if (e.target === lb) lb.classList.remove("open"); };
   document.onkeydown = (e) => { if (!lb.classList.contains("open")) return; if (e.key === "Escape") lb.classList.remove("open"); if (e.key === "ArrowLeft") show(li + 1); if (e.key === "ArrowRight") show(li - 1); };
+}
+
+/* ---------- التعليقات على منشورات البرامج ---------- */
+function mountComments(a, getRate) {
+  const sec = $("#cmSec"); if (!sec) return;
+  const f = $("#cmForm"), listEl = $("#cmList"); let items = [], order = "new", myStars = a.rating?.mine || 0;
+  const drawWho = () => {
+    $("#cmWho").innerHTML = USER
+      ? `<div class="me-box">${I.user}<div style="flex:1"><b>${esc(USER.name)}</b><div style="color:var(--dim);font-size:.8rem" dir="ltr">@${esc(USER.username)}</div></div></div>`
+      : `<div class="cm-guest"><input class="input" name="name" maxlength="40" placeholder="اسمك (اختياري — يطلع «زائر»)"><button type="button" class="btn sm ghost" id="cmLogin">${I.user} دخول / حساب</button></div>`;
+    $("#cmLogin") && ($("#cmLogin").onclick = () => openAuth(() => { drawWho(); load(); }));
+  };
+  const starsBox = $("#cmStars");
+  const paintStars = (h) => starsBox.querySelectorAll("button").forEach((b, i) => b.classList.toggle("f", i < (h || myStars)));
+  starsBox.querySelectorAll("button").forEach((b) => { b.onmouseenter = () => paintStars(+b.dataset.s); b.onmouseleave = () => paintStars(); b.onclick = () => { myStars = myStars === +b.dataset.s ? 0 : +b.dataset.s; paintStars(); }; });
+  paintStars(); drawWho();
+  f.text.oninput = () => ($("#cmLeft").textContent = 1500 - f.text.value.length);
+  const starsTxt = (n) => n ? `<span class="cm-st" aria-label="${n} من 5">${"★".repeat(n)}<i>${"★".repeat(5 - n)}</i></span>` : "";
+  const avatar = (n) => `<span class="cm-av" aria-hidden="true">${esc((n || "ز").trim()[0])}</span>`;
+  const draw = () => {
+    const L = [...items];
+    if (order === "top") L.sort((x, y) => y.likes - x.likes || y.createdAt.localeCompare(x.createdAt));
+    else if (order === "stars") L.sort((x, y) => y.stars - x.stars || y.createdAt.localeCompare(x.createdAt));
+    else L.sort((x, y) => (y.pinned - x.pinned) || y.createdAt.localeCompare(x.createdAt));
+    $("#cmCount").textContent = items.length;
+    const rated = items.filter((c) => c.stars); $("#cmAvg").innerHTML = a.rating?.count ? `${starsTxt(Math.round(a.rating.avg))} <b>${(a.rating.avg || 0).toFixed(1)}</b> من ٥ · ${a.rating.count} تقييم` : "";
+    listEl.innerHTML = L.length ? L.map((c) => `
+      <article class="cm${c.pinned ? " pinned" : ""}" data-id="${c.id}">
+        ${avatar(c.author)}
+        <div class="cm-body">
+          <div class="cm-meta"><b>${esc(c.author)}</b>${c.registered ? '<span class="chip gold" style="font-size:.7rem">عضو</span>' : ""}${c.pinned ? '<span class="chip gold" style="font-size:.7rem">📌 مثبّت</span>' : ""}${starsTxt(c.stars)}<time datetime="${esc(c.createdAt)}">${fmtAgo(c.createdAt)}${c.editedAt ? " · معدّل" : ""}</time></div>
+          <p class="cm-text">${esc(c.text)}</p>
+          ${c.reply ? `<div class="reply"><b>رد المطوّر:</b> ${esc(c.reply)}</div>` : ""}
+          <div class="cm-acts">
+            <button class="cm-like${c.liked ? " on" : ""}" data-like aria-pressed="${c.liked}">👍 <span>${c.likes || ""}</span></button>
+            ${c.mine ? `<button data-edit>${I.edit} تعديل</button><button data-del>${I.trash} حذف</button>` : ""}
+          </div>
+        </div>
+      </article>`).join("") : `<div class="empty" style="padding:30px"><div class="big">💬</div>ماكو تعليقات بعد — كون أول واحد يكتب رأيه</div>`;
+  };
+  const load = async () => { try { const r = await api(`/apps/${a.id}/comments`); items = r.items || []; draw(); } catch (e) { listEl.innerHTML = `<div class="empty">${esc(e.message)}</div>`; } };
+  load();
+  $("#cmSort").onclick = (e) => { const b = e.target.closest("[data-o]"); if (!b) return; order = b.dataset.o; $("#cmSort .on")?.classList.remove("on"); b.classList.add("on"); draw(); };
+  f.onsubmit = async (e) => {
+    e.preventDefault(); const btn = f.querySelector("[type=submit]"); btn.disabled = true;
+    try {
+      const r = await api(`/apps/${a.id}/comments`, { method: "POST", body: { text: f.text.value, name: f.name?.value || "", stars: myStars, website: f.website.value } });
+      if (r.pending) toast("وصل تعليقك — راح يظهر بعد المراجعة");
+      else { items.unshift(r); toast("انضاف تعليقك ✔ شكراً"); }
+      if (r.rating) { a.rating = { ...a.rating, ...r.rating }; getRate()?.(r.rating); }
+      f.text.value = ""; $("#cmLeft").textContent = 1500; draw();
+    } catch (er) { toast(er.message, true); }
+    btn.disabled = false;
+  };
+  listEl.onclick = async (e) => {
+    const art = e.target.closest(".cm"); if (!art) return; const c = items.find((x) => x.id === art.dataset.id);
+    try {
+      if (e.target.closest("[data-like]")) { const r = await api(`/apps/${a.id}/comments/${c.id}/like`, { method: "POST" }); c.likes = r.likes; c.liked = r.liked; draw(); }
+      else if (e.target.closest("[data-del]")) { if (!confirm("تحذف تعليقك؟")) return; await api(`/apps/${a.id}/comments/${c.id}`, { method: "DELETE" }); items = items.filter((x) => x !== c); draw(); toast("انحذف"); }
+      else if (e.target.closest("[data-edit]")) {
+        const p = art.querySelector(".cm-text"); if (art.querySelector("textarea")) return;
+        p.outerHTML = `<div class="cm-edit"><textarea class="input" rows="3" maxlength="1500">${esc(c.text)}</textarea><div style="display:flex;gap:8px;margin-top:6px"><button class="btn sm gold" data-save>حفظ</button><button class="btn sm ghost" data-cancel>إلغاء</button></div></div>`;
+      } else if (e.target.closest("[data-cancel]")) draw();
+      else if (e.target.closest("[data-save]")) { const t = art.querySelector("textarea").value; const r = await api(`/apps/${a.id}/comments/${c.id}`, { method: "PUT", body: { text: t } }); Object.assign(c, r); draw(); toast("انحفظ ✔"); }
+    } catch (er) { toast(er.message, true); }
+  };
 }
 
 /* ---------- الطلبات ---------- */
