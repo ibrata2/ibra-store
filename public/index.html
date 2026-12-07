@@ -818,6 +818,18 @@ async function renderHome() {
   view.innerHTML = body;
   $("#layBtn") && drawLayMenu();
 
+  const PAGE = 5; // عدد البرامج بكل صفحة بالرئيسية
+  function showPager(total, gridEl) {
+    let el = document.getElementById("pager");
+    if (!el) { el = document.createElement("div"); el.id = "pager"; el.className = "pager"; }
+    if (gridEl && gridEl.parentNode && el.previousElementSibling !== gridEl) gridEl.parentNode.insertBefore(el, gridEl.nextSibling);
+    const pages = Math.max(1, Math.ceil(total / PAGE));
+    if (pages <= 1) { el.innerHTML = ""; return; }
+    const cur = state.page, bt = (p, lbl, dis, on) => `<button class="pg-b${on ? " on" : ""}" ${dis ? "disabled" : ""} data-page="${p}">${lbl || p}</button>`;
+    const win = []; for (let i = 1; i <= pages; i++) if (i === 1 || i === pages || Math.abs(i - cur) <= 1) win.push(i);
+    let nums = "", last = 0; for (const i of win) { if (i - last > 1) nums += '<span class="pg-dots">…</span>'; nums += bt(i, null, false, i === cur); last = i; }
+    el.innerHTML = bt(cur - 1, "‹", cur <= 1) + nums + bt(cur + 1, "›", cur >= pages);
+  }
   const draw = () => {
     const q = state.q.trim().toLowerCase();
     let list = apps.filter((a) =>
@@ -828,6 +840,7 @@ async function renderHome() {
     else if (state.sort === "new") list.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
     else if (state.sort === "featured") list.sort((a, b) => (b.featured - a.featured) || (b.downloads || 0) - (a.downloads || 0));
     const grid = $("#grid");
+    const clampAndPage = (arr) => { const pages = Math.max(1, Math.ceil(arr.length / PAGE)); if (state.page > pages) state.page = pages; if (state.page < 1) state.page = 1; return arr.slice((state.page - 1) * PAGE, (state.page - 1) * PAGE + PAGE); };
     // التصميم الكلاسيكي: البطاقة المميزة + أوضاع العرض
     if (L === "classic") {
       const feat = apps.find((a) => a.featured);
@@ -841,43 +854,49 @@ async function renderHome() {
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${platIcons(feat)}<span class="btn gold">${I.download} تحميل</span></div></div>
         </div>` : "";
       if (showFeat) list = list.filter((a) => a.id !== feat.id);
-      if (!list.length) { grid.className = "grid"; grid.innerHTML = showFeat ? "" : emptyMsg(apps.length); return; }
-      if (state.view === "list") { grid.className = "applist"; grid.innerHTML = list.map(rowList).join(""); }
-      else if (state.view === "cover") { grid.className = "grid cover-grid"; grid.innerHTML = list.map(cardCover).join(""); }
+      if (!list.length) { grid.className = "grid"; grid.innerHTML = showFeat ? "" : emptyMsg(apps.length); showPager(0, grid); return; }
+      if (state.view === "list") { grid.className = "applist"; grid.innerHTML = clampAndPage(list).map(rowList).join(""); showPager(list.length, grid); }
+      else if (state.view === "cover") { grid.className = "grid cover-grid"; grid.innerHTML = clampAndPage(list).map(cardCover).join(""); showPager(list.length, grid); }
       else if (state.view === "sections") {
         grid.className = "sections"; const g = {};
         for (const a of list) { const cs = appCats(a); (cs.length ? cs : ["غير مصنّف"]).forEach((c) => (g[c] = g[c] || []).push(a)); }
         grid.innerHTML = Object.entries(g).map(([c, arr]) => `<div class="cat-sec"><h2 class="cat-h">${esc(c)} <span class="chip" style="font-size:.72rem">${arr.length}</span></h2><div class="grid">${arr.map(cardGrid).join("")}</div></div>`).join("");
-      } else { grid.className = "grid"; grid.innerHTML = list.map(cardGrid).join(""); }
+        showPager(0, grid);
+      } else { grid.className = "grid"; grid.innerHTML = clampAndPage(list).map(cardGrid).join(""); showPager(list.length, grid); }
       return;
     }
     // تصميم المجلة: منشورات متتالية
     if (L === "mag") {
       grid.className = "postfeed";
-      grid.innerHTML = list.length ? list.map(cardPost).join("") : emptyMsg(apps.length);
+      grid.innerHTML = list.length ? clampAndPage(list).map(cardPost).join("") : emptyMsg(apps.length);
+      showPager(list.length, grid);
       return;
     }
     // التصاميم الثلاثة: بطاقات المتجر
     grid.className = L === "d3" ? "store-grid tight" : "store-grid";
-    grid.innerHTML = list.length ? list.map(cardStore).join("") : emptyMsg(apps.length);
+    grid.innerHTML = list.length ? clampAndPage(list).map(cardStore).join("") : emptyMsg(apps.length);
+    showPager(list.length, grid);
   };
   const emptyMsg = (n) => `<div class="empty" style="grid-column:1/-1"><div class="big">🔍</div>${n ? "ماكو نتائج، جرّب كلمة ثانية" : "قريباً… أول البرامج راح تنزل هنا"}</div>`;
   homeDraw = draw;
   const nq = $("#navq"); if (nq) nq.value = state.q;
+  state.page = 1;
   draw();
 
   // ربط الأحداث
   const setActive = (sel, el) => { view.querySelectorAll(sel).forEach((x) => x.classList.remove("on")); el && el.classList.add("on"); };
-  $("#q") && ($("#q").oninput = (e) => { state.q = e.target.value; draw(); });
-  $("#msq") && ($("#msq").oninput = (e) => { state.q = e.target.value; const nq2 = $("#navq"); if (nq2) nq2.value = state.q; draw(); });
-  view.querySelector("#pf") && (view.querySelector("#pf").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; state.plat = b.dataset.p; setActive("#pf button", b); draw(); });
-  view.querySelector("#cf") && (view.querySelector("#cf").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; state.cat = b.dataset.c; setActive("#cf button", b); draw(); });
+  $("#q") && ($("#q").oninput = (e) => { state.q = e.target.value; state.page = 1; draw(); });
+  $("#msq") && ($("#msq").oninput = (e) => { state.q = e.target.value; state.page = 1; const nq2 = $("#navq"); if (nq2) nq2.value = state.q; draw(); });
+  view.querySelector("#pf") && (view.querySelector("#pf").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; state.plat = b.dataset.p; state.page = 1; setActive("#pf button", b); draw(); });
+  view.querySelector("#cf") && (view.querySelector("#cf").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; state.cat = b.dataset.c; state.page = 1; setActive("#cf button", b); draw(); });
   $("#vb") && ($("#vb").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; state.view = b.dataset.view; try { localStorage.setItem("ib_view", state.view); } catch {} setActive("#vb button", b); draw(); });
   view.onclick = (e) => {
+    const pg = e.target.closest("[data-page]");
+    if (pg && !pg.disabled) { state.page = +pg.dataset.page; draw(); const g = $("#grid"); if (g) g.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     const sortB = e.target.closest("[data-sort]");
-    if (sortB) { state.sort = sortB.dataset.sort; setActive("[data-sort]", sortB); draw(); return; }
+    if (sortB) { state.sort = sortB.dataset.sort; state.page = 1; setActive("[data-sort]", sortB); draw(); return; }
     const catB = e.target.closest("[data-c]");
-    if (catB && !catB.closest("#cf")) { state.cat = catB.dataset.c; view.querySelectorAll("[data-c]").forEach((x) => x.classList.toggle("on", x.dataset.c === state.cat)); draw(); scrollToGrid(); return; }
+    if (catB && !catB.closest("#cf")) { state.cat = catB.dataset.c; state.page = 1; view.querySelectorAll("[data-c]").forEach((x) => x.classList.toggle("on", x.dataset.c === state.cat)); draw(); scrollToGrid(); return; }
     const card = e.target.closest("[data-slug]");
     if (card) go("/app/" + encodeURIComponent(card.dataset.slug));
   };

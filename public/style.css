@@ -348,3 +348,11 @@ select.input option{background:var(--option-bg)}
   .postcard{padding:16px}
   .pc-shot-ico{transform:scale(1.8);margin:24px 0}
 }
+
+/* ترقيم صفحات الرئيسية */
+.pager{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:24px 0 8px}
+.pager .pg-b{min-width:40px;height:40px;padding:0 12px;border:1px solid var(--line2);background:var(--bg2);color:var(--text);border-radius:11px;font:inherit;font-weight:800;cursor:pointer;transition:.15s;display:grid;place-items:center}
+.pager .pg-b:hover:not(:disabled){border-color:var(--gold);color:var(--gold3)}
+.pager .pg-b.on{background:var(--gold);color:#fff;border-color:var(--gold)}
+.pager .pg-b:disabled{opacity:.4;cursor:default}
+.pager .pg-dots{display:grid;place-items:center;min-width:24px;color:var(--muted)}
