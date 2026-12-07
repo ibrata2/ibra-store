@@ -1,0 +1,24 @@
+name: sign-probe
+on:
+  push:
+    paths: [".github/workflows/sign-probe.yml"]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo "== GET /"; curl -s -i https://sign.shortcuty.app/ | head -c 3000; echo
+          echo "== JSON (scaxyz style)"
+          python3 - <<'PY'
+          import json,base64,urllib.request,plistlib
+          raw=open('.github/probe/test.shortcut','rb').read()
+          xml=plistlib.dumps(plistlib.loads(raw), fmt=plistlib.FMT_XML).decode()
+          for url in ['https://sign.shortcuty.app/sign','https://sign.shortcuty.app/','https://sign.shortcuty.app/api/sign']:
+            for body,ct in [(json.dumps({'shortcutName':'test','shortcut':xml}).encode(),'application/json')]:
+              try:
+                r=urllib.request.urlopen(urllib.request.Request(url,data=body,headers={'Content-Type':ct,'User-Agent':'cherri/1'}),timeout=60)
+                d=r.read(); print(url, r.status, r.headers.get('Content-Type'), len(d), d[:8])
+              except Exception as e:
+                print(url,'ERR',e, getattr(e,'read',lambda:b'')()[:300])
+          PY
