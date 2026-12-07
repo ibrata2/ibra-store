@@ -229,7 +229,8 @@ async function cobaltInstances() {
     list = (Array.isArray(j) ? j : []).filter((i) => i.online?.api && i.api && parseInt(String(i.version || "0"), 10) >= 10)
       .sort((a, b) => (b.score || 0) - (a.score || 0)).map((i) => `${i.protocol || "https"}://${i.api}`.replace(/\/$/, ""));
   } catch {}
-  list = [...new Set(list)].slice(0, 20);
+  // خوادم مجربة بدون مفتاح (تشتغل من الخادم) تنحط أول
+  list = [...new Set([...(process.env.COBALT_API ? [process.env.COBALT_API.replace(/\/$/, "")] : []), "https://co.otomir23.me", "https://cobaltapi.cjs.nz", ...list])].slice(0, 20);
   if (list.length) await setJSON("data", "cobaltInst", { at: Date.now(), list, bad: {} });
   return list.length ? list : cache?.list || [];
 }
@@ -248,7 +249,8 @@ async function cobaltRun(url, opts, budgetMs = 8500) {
       if (/link\.(invalid|unsupported)|content\.(video\.(unavailable|private|age)|post\.(unavailable|private))|fetch\.empty/.test(j?.error?.code || "")) return { status: "error", code: j.error.code };
     } catch (e) { t.done(); tried.push(e.name === "AbortError" ? "timeout" : "net"); }
   }
-  return { status: "error", code: "no-instance", tried };
+  const known = tried.map((x) => String(x).split(":").pop()).find((c) => /^error\.api\.(youtube|fetch|content)/.test(c));
+  return { status: "error", code: known || "no-instance", tried };
 }
 async function tikwm(url) {
   const t = withTimeout(6000);
@@ -276,7 +278,9 @@ const DL_ERR = {
   "error.api.link.invalid": "الرابط مو صحيح", "error.api.link.unsupported": "هذا الموقع غير مدعوم",
   "error.api.content.video.unavailable": "الفيديو غير متوفر أو محذوف", "error.api.content.video.private": "الفيديو خاص",
   "error.api.content.video.age": "الفيديو مقيّد بالعمر", "error.api.content.post.private": "المنشور خاص", "error.api.content.post.unavailable": "المنشور غير متوفر",
-  "error.api.fetch.empty": "ماكو فيديو بهذا الرابط",
+  "error.api.fetch.empty": "ماكو فيديو بهذا الرابط، أو الحساب خاص",
+  "error.api.youtube.login": "يوتيوب حالياً حاجب خوادم التحميل المجانية — جرّب بعد فترة أو استخدم رابط من موقع ثاني",
+  "error.api.fetch.fail": "الموقع ما رد هسه — جرّب بعد شوية",
 };
 
 /* ---------- فحص رابط اختصار iCloud ---------- */
