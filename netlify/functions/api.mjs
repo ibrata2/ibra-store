@@ -300,6 +300,49 @@ async function checkShortcut(x) {
 const publicNews = (n) => { const { ...r } = n; return r; };
 const bagdadDay = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10); // تاريخ بغداد
 const bagdadHour = () => new Date(Date.now() + 3 * 3600_000).getUTCHours(); // ساعة بغداد 0-23
+/* ---------- أقسام الموقع والقوائم (يتحكم بيها المدير) ---------- */
+const NAV_PLACES = ["header", "sidebar", "mobile", "footer"];
+const DEFAULT_NAV = [
+  { id: "home", label: "الرئيسية", icon: "home", path: "/", places: { sidebar: true, mobile: true, footer: true } },
+  { id: "software", label: "برامج الحاسبة", icon: "windows", path: "/software", auto: "cats", places: { sidebar: true, mobile: true, footer: true } },
+  { id: "games", label: "الألعاب", icon: "gamepad", path: "/games", places: { sidebar: true, mobile: true, footer: true } },
+  { id: "news", label: "الأخبار التقنية", icon: "news", path: "/news", places: { sidebar: true, mobile: true, footer: true } },
+  { id: "android", label: "تطبيقات Android", icon: "android", path: "/android", places: { sidebar: true, footer: true } },
+  { id: "apple", label: "تطبيقات Apple", icon: "ios", path: "/apple", places: { sidebar: true, footer: true } },
+  { id: "shortcuts", label: "اختصارات iPhone", icon: "bolt", path: "/shortcuts", places: { sidebar: true, footer: true } },
+  { id: "shortcuts-ready", parent: "shortcuts", label: "جاهزة للتثبيت", icon: "check", path: "/shortcuts", places: { sidebar: true } },
+  { id: "shortcuts-manual", parent: "shortcuts", label: "اختصارات يدوية", icon: "edit", path: "/shortcuts/manual", places: { sidebar: true } },
+  { id: "university", label: "التطبيق الجامعي", icon: "cap", path: "/university", places: { sidebar: true, footer: true } },
+  { id: "webapps", label: "التطبيقات المصغرة", icon: "puzzle", path: "/web-apps", places: { sidebar: true, footer: true } },
+  { id: "request", label: "طلب برنامج", icon: "chat", path: "/request", places: { sidebar: true, footer: true } },
+  { id: "about", label: "عن الموقع", icon: "info", path: "/about", places: { sidebar: true, footer: true } },
+  { id: "contact", label: "اتصل بنا", icon: "mail", path: "/contact", places: { sidebar: true, footer: true } },
+].map((x) => ({ parent: "", auto: "", hidden: false, builtin: true, ...x }));
+const navId = (s) => clean(s, 40).toLowerCase().replace(/[^a-z0-9\u0600-\u06ff-]+/g, "-").replace(/^-+|-+$/g, "");
+function normalizeNav(items) {
+  if (!Array.isArray(items)) return DEFAULT_NAV;
+  const seen = new Set(), out = [];
+  for (const raw of items.slice(0, 80)) {
+    if (!raw || typeof raw !== "object") continue;
+    const id = navId(raw.id || raw.label) || "sec-" + Math.random().toString(36).slice(2, 7);
+    if (seen.has(id)) continue; seen.add(id);
+    const def = DEFAULT_NAV.find((d) => d.id === id);
+    let path = clean(raw.path, 300) || def?.path || "/";
+    // روابط داخلية تبدأ بـ / أو روابط خارجية https فقط (بدون javascript: وغيرها)
+    if (!/^\/(?!\/)/.test(path) && !/^https:\/\//i.test(path)) path = def?.path || "/";
+    const places = {}; for (const k of NAV_PLACES) places[k] = !!raw.places?.[k];
+    out.push({ id, label: clean(raw.label, 40) || def?.label || id, icon: clean(raw.icon, 40) || def?.icon || "folder", path,
+      parent: navId(raw.parent || ""), auto: raw.auto === "cats" ? "cats" : "", hidden: !!raw.hidden, builtin: !!def, places });
+  }
+  // أي قسم أساسي ناقص يرجع (مخفي ما ينحذف)
+  for (const d of DEFAULT_NAV) if (!seen.has(d.id)) out.push({ ...d });
+  // الأب لازم يكون موجود ومو هو نفسه فرعي
+  const ids = new Set(out.map((x) => x.id));
+  for (const x of out) if (x.parent && (!ids.has(x.parent) || x.parent === x.id || out.find((y) => y.id === x.parent)?.parent)) x.parent = "";
+  return out;
+}
+const loadNav = async () => normalizeNav(await getJSON("data", "nav", null) || DEFAULT_NAV);
+
 const loadSettings = async () => ({ ...DEFAULT_SETTINGS, ...(await getJSON("data", "settings", {})) });
 
 /* ---------- إعدادات الأخبار التلقائية (يتحكم بيها المستخدم من اللوحة) ---------- */
@@ -559,7 +602,7 @@ export default async (req, context) => {
 
   try {
     /* ===== عام ===== */
-    if (path === "/settings" && m === "GET") return json(await loadSettings());
+    if (path === "/settings" && m === "GET") return json({ ...(await loadSettings()), nav: await loadNav() });
 
     // تسجيل زيارة (مرة لكل جلسة من المتصفح)
     if (path === "/visit" && m === "POST") {
@@ -1380,6 +1423,13 @@ export default async (req, context) => {
         return json({ ok: true });
       }
 
+      if (path === "/admin/nav" && m === "GET") return json(await loadNav());
+      if (path === "/admin/nav" && m === "PUT") {
+        const items = normalizeNav(body.items);
+        await setJSON("data", "nav", items);
+        return json(items);
+      }
+      if (path === "/admin/nav/reset" && m === "POST") { await setJSON("data", "nav", DEFAULT_NAV); return json(DEFAULT_NAV); }
       if (path === "/admin/settings" && m === "PUT") {
         const cur = await loadSettings();
         const next = { ...cur };
@@ -1389,7 +1439,7 @@ export default async (req, context) => {
       }
 
       if (path === "/admin/backup" && m === "GET") {
-        const data = { apps: await loadApps(), requests: await loadReqs(), reports: await loadReports(), raters: await loadRaters(), stats: await loadStats(), news: await loadNews(), newsAuto: await loadNA(), shortcuts: await loadSC(), miniCfg: await loadMini(), settings: await loadSettings(), at: now() };
+        const data = { apps: await loadApps(), requests: await loadReqs(), reports: await loadReports(), raters: await loadRaters(), stats: await loadStats(), news: await loadNews(), newsAuto: await loadNA(), shortcuts: await loadSC(), miniCfg: await loadMini(), settings: await loadSettings(), nav: await loadNav(), at: now() };
         // ?save=1 يحفظ نسخة داخل الموقع (آخر 10 نسخ)
         if (url.searchParams.get("save") === "1") {
           const id = bagdadDay() + "-" + uid(4);
@@ -1421,6 +1471,7 @@ export default async (req, context) => {
         if (body.miniCfg && typeof body.miniCfg === "object") await setJSON("data", "miniCfg", normalizeMini(body.miniCfg));
         if (body.newsAuto && typeof body.newsAuto === "object") await saveNA(normalizeNA(body.newsAuto, {}));
         if (body.settings) await setJSON("data", "settings", body.settings);
+        if (Array.isArray(body.nav)) await setJSON("data", "nav", normalizeNav(body.nav));
         return json({ ok: true });
       }
     }

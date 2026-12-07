@@ -62,3 +62,9 @@
   from = "/online"
   to = "/index.html"
   status = 200
+
+# المسارات الجديدة للهيكل الموحّد + أي رابط مباشر (الصفحة تعرض 404 بنفسها)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

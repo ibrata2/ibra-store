@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>/* منع تأطير الموقع داخل نفسه — يكسر أي تداخل (تكرار الهيدر) عند الدخول/الخروج من التطبيقات الأونلاين */
 if(window.top!==window.self){try{window.top.location.replace(location.href);}catch(e){document.documentElement.style.display="none";}}</script>
 <title>IBRA STORE — برامج وتطبيقات ابراهيم الخزرجي</title>
@@ -18,21 +18,18 @@ if(window.top!==window.self){try{window.top.location.replace(location.href);}cat
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/layout.css">
+<link rel="canonical" id="canon" href="https://ibraprogram.netlify.app/">
+<meta name="robots" id="robots" content="index,follow">
+<meta property="og:url" content="https://ibraprogram.netlify.app/">
 <script>try{var t=localStorage.getItem("ib_theme");if(t&&t!=="gold")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <style>
 /* ===== بحث علوي بالشريط ===== */
-.navsearch{display:none;align-items:center;gap:8px;flex:1;max-width:360px;padding:0 14px;height:42px;border-radius:999px;border:1px solid var(--line2);background:var(--input-bg)}
-body.is-home .navsearch{display:flex}
-body.is-home .nav-links{margin-inline-start:0}
-.navsearch:focus-within{border-color:var(--gold)}
-#layWrap{display:none}
-body.is-home #layWrap{display:block}
 #layMenu{min-width:190px}
 #layMenu button svg{width:18px;height:18px;color:var(--gold);flex:none}
 .navsearch .ns-ic{display:grid;place-items:center;color:var(--gold);flex:none}
 .navsearch .ns-ic svg{width:18px;height:18px}
 .navsearch input{flex:1;min-width:0;background:none;border:0;outline:0;font-size:.92rem}
-@media(max-width:860px){.nav .wrap{flex-wrap:wrap}.navsearch{max-width:none;order:5;flex-basis:100%;margin:4px 0 0}}
 
 /* ===== هيرو مصغّر (سطر عنوان) ===== */
 .hero-mini{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 22px;padding:18px 2px 10px}
@@ -434,40 +431,61 @@ body.is-home #layWrap{display:block}
 </head>
 <body>
 
-<header class="nav" id="nav">
-  <div class="wrap">
+<a class="skip" href="#view">تخطَّ إلى المحتوى</a>
+<header class="hdr" id="nav">
+  <div class="hdr-in">
+    <button class="icon-btn" id="sbToggle" aria-label="طي القائمة الجانبية" aria-controls="sb"></button>
     <a class="brand" href="/" data-link>
-      <div class="logo"><img src="/logo.png" alt="IBRA PROGRAM" width="44" height="44"></div>
+      <div class="logo"><img src="/logo.png" alt="IBRA PROGRAM" width="40" height="40"></div>
       <div><b class="gold-text" id="siteName">IBRA STORE</b><small id="siteSub">برامج وتطبيقات ابراهيم الخزرجي</small></div>
     </a>
-    <nav class="nav-links" id="navLinks">
-      <a href="/" data-link data-nav="home">الرئيسية</a>
-      <a href="/shortcuts" data-link data-nav="shortcuts">⚡ اختصارات الآيفون</a>
-      <a href="/online" data-link data-nav="online">🧩 تطبيقات أونلاين</a>
-      <a href="/news" data-link data-nav="news">الأخبار التقنية</a>
-      <a href="/requests" data-link data-nav="requests">طلبات التطبيقات</a>
-      <a href="/about" data-link data-nav="about">عن المطور</a>
-    </nav>
-    <div class="navsearch"><span class="ns-ic" id="nsIc"></span><input id="navq" placeholder="ابحث عن برنامج…" autocomplete="off"></div>
-    <div class="theme-wrap" id="layWrap"><button class="theme-btn" id="layBtn" aria-label="تغيير التصميم"></button><div class="theme-menu" id="layMenu"></div></div>
-    <div class="theme-wrap"><button class="theme-btn" id="themeBtn" aria-label="تغيير الثيم"></button><div class="theme-menu" id="themeMenu"></div></div>
-    <button class="burger" id="burger" aria-label="القائمة"></button>
+    <nav class="hdr-links" id="hdrLinks" aria-label="روابط سريعة"></nav>
+    <div class="gsearch" id="gsearch" role="search">
+      <div class="gs-box"><span id="nsIc"></span><input id="navq" type="search" placeholder="ابحث في البرامج والألعاب والأخبار والاختصارات…" autocomplete="off" aria-label="بحث في الموقع" aria-controls="gsDrop"><kbd>/</kbd></div>
+      <div class="gs-drop" id="gsDrop" role="listbox"></div>
+    </div>
+    <div class="hdr-acts">
+      <button class="icon-btn" id="gsBtn" aria-label="بحث"></button>
+      <div class="theme-wrap" id="layWrap"><button class="theme-btn" id="layBtn" aria-label="ترتيب الصفحة"></button><div class="theme-menu" id="layMenu"></div></div>
+      <div class="theme-wrap"><button class="theme-btn" id="themeBtn" aria-label="تغيير الثيم"></button><div class="theme-menu" id="themeMenu"></div></div>
+    </div>
   </div>
 </header>
 
-<div id="tickerHost"></div>
+<aside class="sb" id="sb" aria-label="أقسام الموقع">
+  <nav class="sb-nav" id="sbNav"></nav>
+  <div class="sb-foot" id="sbFoot"></div>
+</aside>
 
-<main id="view" class="wrap"><div class="spinner"></div></main>
+<div class="shell" id="shell">
+  <div id="tickerHost"></div>
+  <nav class="crumbs wrap" id="crumbs" aria-label="مسار الصفحة"></nav>
+  <main id="view" class="wrap" tabindex="-1"><div class="spinner"></div></main>
+  <footer class="gfoot" id="gfoot">
+    <div class="wrap">
+      <div class="gf-grid">
+        <div class="gf-brand">
+          <a class="brand" href="/" data-link><div class="logo"><img src="/logo.png" alt="" width="40" height="40"></div><div><b class="gold-text" id="fName">IBRA PROGRAM</b></div></a>
+          <p id="fBio">برامج وتطبيقات وألعاب مجانية لكل الأجهزة.</p>
+          <div class="gf-soc" id="fSoc"></div>
+        </div>
+        <div><h4>الأقسام</h4><ul id="fCol1"></ul></div>
+        <div><h4>المزيد</h4><ul id="fCol2"></ul></div>
+        <div><h4>حول</h4><ul>
+          <li>برمجة وتطوير <b class="gold-text">ابراهيم الخزرجي</b></li>
+          <li><a href="https://ibraprogram.netlify.app/" dir="ltr">ibraprogram.netlify.app</a></li>
+          <li><a id="fTg" href="https://t.me/ibraprogram" target="_blank" rel="noopener" dir="ltr">t.me/ibraprogram</a></li>
+          <li><a id="fTt" href="https://www.tiktok.com/@ibraprogram" target="_blank" rel="noopener">TikTok: ibraprogram</a></li>
+        </ul></div>
+      </div>
+      <div class="gf-bottom"><span>© <span id="yr"></span> IBRA PROGRAM — كل الحقوق محفوظة</span><span>برمجة وتطوير ابراهيم الخزرجي</span></div>
+    </div>
+  </footer>
+</div>
 
-<footer class="footer">
-  <div class="wrap">
-    <span>برمجة وتطوير <b class="gold-text">ابراهيم الخزرجي</b> · © <span id="yr"></span></span>
-    <span style="display:flex;gap:14px">
-      <a id="fTg" href="https://t.me/ibraprogram" target="_blank" rel="noopener">تيليكرام</a>
-      <a id="fTt" href="https://www.tiktok.com/@ibraprogram" target="_blank" rel="noopener">تيك توك</a>
-    </span>
-  </div>
-</footer>
+<nav class="mnav" id="mnav" aria-label="التنقل السفلي"><div class="mnav-in" id="mnavIn"></div></nav>
+<div class="msheet-bg" id="msheetBg"></div>
+<div class="msheet" id="msheet" role="dialog" aria-modal="true" aria-label="كل الأقسام"><div class="grab"></div><h3>كل الأقسام</h3><div id="msheetBody"></div></div>
 
 <div class="lightbox" id="lb">
   <button class="lb-x" id="lbX" aria-label="إغلاق"></button>
@@ -518,20 +536,206 @@ const LAYOUTS = {
   classic: { name: "بسيط", icon: I.menu },
 };
 
-$("#yr").textContent = new Date().getFullYear();
-$("#burger").innerHTML = I.menu;
-$("#nsIc").innerHTML = I.search;
-// البحث العلوي: يفلتر الرئيسية (ويرجع لها إذا بصفحة ثانية)
-$("#navq").value = state.q;
-$("#navq").oninput = (e) => {
-  state.q = e.target.value;
-  if (location.pathname === "/" && homeDraw) { const hq = $("#q"); if (hq) hq.value = state.q; homeDraw(); }
-  else if (location.pathname !== "/") go("/");
+/* =========================================================
+   الهيكل العام: أقسام الموقع (من لوحة الإدارة) + القائمة الجانبية
+   + شريط الموبايل + البحث العام + التوجيه + مسار الصفحة
+   ========================================================= */
+const _ico = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+Object.assign(I, {
+  home: _ico('<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/>'),
+  news: _ico('<rect x="3" y="5" width="14" height="15" rx="2"/><path d="M17 9h2.5a1.5 1.5 0 0 1 1.5 1.5V18a2 2 0 0 1-4 0"/><path d="M7 9h6M7 13h6M7 17h3"/>'),
+  cap: _ico('<path d="M2 9.5 12 5l10 4.5-10 4.5z"/><path d="M6 11.5V16c3 2.2 9 2.2 12 0v-4.5"/><path d="M22 9.5V15"/>'),
+  mail: _ico('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>'),
+  bolt: _ico('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
+  puzzle: _ico('<path d="M4 7h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4h-4a2 2 0 1 0-4 0H4v-4a2 2 0 1 0 0-4z"/>'),
+  chevDown: _ico('<path d="m6 9 6 6 6-6"/>'),
+  sidebar: _ico('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M15 4v16"/><path d="M18 9h-0M18 12h0"/>'),
+  more: _ico('<circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/>'),
+  phone: _ico('<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>'),
+  ext: _ico('<path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>'),
+  instagram: _ico('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/>'),
+});
+const navIcon = (k) => (k && I[k]) ? I[k] : `<span aria-hidden="true">${esc(k || "📁")}</span>`;
+const isGame = (a) => appCats(a).some((c) => /لعب|ألعاب|العاب|game/i.test(c));
+const isDesktop = (a) => !!(a.platforms?.windows || a.platforms?.mac || a.platforms?.linux || a.platforms?.web);
+const isExt = (p) => /^https?:\/\//i.test(p || "");
+
+/* أقسام افتراضية (نفس الخادم) — تُستعمل إذا الإعدادات ما وصلت */
+const NAV_DEFAULT = [
+  ["home", "الرئيسية", "home", "/", "", "smf"], ["software", "برامج الحاسبة", "windows", "/software", "", "smf", "cats"], ["games", "الألعاب", "gamepad", "/games", "", "smf"],
+  ["news", "الأخبار التقنية", "news", "/news", "", "smf"], ["android", "تطبيقات Android", "android", "/android", "", "sf"], ["apple", "تطبيقات Apple", "ios", "/apple", "", "sf"],
+  ["shortcuts", "اختصارات iPhone", "bolt", "/shortcuts", "", "sf"], ["shortcuts-ready", "جاهزة للتثبيت", "check", "/shortcuts", "shortcuts", "s"], ["shortcuts-manual", "اختصارات يدوية", "edit", "/shortcuts/manual", "shortcuts", "s"],
+  ["university", "التطبيق الجامعي", "cap", "/university", "", "sf"], ["webapps", "التطبيقات المصغرة", "puzzle", "/web-apps", "", "sf"], ["request", "طلب برنامج", "chat", "/request", "", "sf"],
+  ["about", "عن الموقع", "info", "/about", "", "sf"], ["contact", "اتصل بنا", "mail", "/contact", "", "sf"],
+].map(([id, label, icon, path, parent, pl, auto]) => ({ id, label, icon, path, parent, auto: auto || "", hidden: false, builtin: true, places: { header: false, sidebar: pl.includes("s"), mobile: pl.includes("m"), footer: pl.includes("f") } }));
+let NAV = NAV_DEFAULT, NAV_ACTIVE = "";
+const navVisible = () => NAV.filter((x) => !x.hidden);
+const navTop = (place) => navVisible().filter((x) => !x.parent && (!place || x.places?.[place]));
+const navById = (id) => NAV.find((x) => x.id === id);
+function navKids(it) {
+  const kids = navVisible().filter((x) => x.parent === it.id).map((x) => ({ ...x }));
+  if (it.auto === "cats" && APPS) {
+    const cs = {}; for (const a of APPS) if (!isGame(a) && isDesktop(a)) for (const c of appCats(a)) cs[c] = (cs[c] || 0) + 1;
+    Object.entries(cs).sort((a, b) => b[1] - a[1]).forEach(([c, n]) => kids.push({ id: "cat:" + c, label: c, icon: "", path: "/category/" + encodeURIComponent(c), count: n }));
+  }
+  return kids;
+}
+const linkAttrs = (it) => isExt(it.path) ? `href="${esc(it.path)}" target="_blank" rel="noopener"` : `href="${esc(it.path)}" data-link`;
+const pathNow = () => (decodeURI(location.pathname).replace(/\/+$/, "") || "/");
+const isActivePath = (it) => !isExt(it.path) && decodeURI(it.path) === pathNow();
+
+/* ---------- القائمة الجانبية ---------- */
+let SB_OPEN = (() => { try { return JSON.parse(localStorage.getItem("ib_sb_open") || "[]"); } catch { return []; } })();
+function drawSidebar() {
+  const host = $("#sbNav"); if (!host) return;
+  host.innerHTML = navTop("sidebar").map((it) => {
+    const kids = navKids(it);
+    const act = NAV_ACTIVE === it.id, kidAct = kids.some((k) => NAV_ACTIVE === k.id || isActivePath(k));
+    const open = kids.length && (SB_OPEN.includes(it.id) || kidAct);
+    return `<div class="sb-it${open ? " open" : ""}" data-id="${esc(it.id)}">
+      <a class="sb-a${act && !kidAct ? " active" : ""}${kidAct ? " par-active" : ""}" ${linkAttrs(it)} data-tip="${esc(it.label)}"${act ? ' aria-current="page"' : ""}><span class="si">${navIcon(it.icon)}</span><span class="sl">${esc(it.label)}</span>${kids.length ? `<span class="sc" data-tog="${esc(it.id)}" role="button" aria-label="فتح القائمة الفرعية" aria-expanded="${open ? "true" : "false"}">${I.chevDown}</span>` : isExt(it.path) ? `<span class="sc">${I.ext}</span>` : ""}</a>
+      ${kids.length ? `<div class="sb-sub">${kids.map((k) => `<a class="sb-a${NAV_ACTIVE === k.id || isActivePath(k) ? " active" : ""}" ${linkAttrs(k)}><span class="sl">${esc(k.label)}</span>${k.count ? `<span class="sc" style="font-size:.72rem">${k.count}</span>` : ""}</a>`).join("")}</div>
+      <div class="sb-fly"><b>${esc(it.label)}</b>${kids.map((k) => `<a ${linkAttrs(k)} class="${NAV_ACTIVE === k.id || isActivePath(k) ? "active" : ""}">${esc(k.label)}</a>`).join("")}</div>` : ""}
+    </div>`;
+  }).join("");
+}
+$("#sbNav").addEventListener("click", (e) => {
+  const t = e.target.closest("[data-tog]");
+  if (t) {
+    e.preventDefault(); e.stopPropagation();
+    const it = t.closest(".sb-it"), id = t.dataset.tog; it.classList.toggle("open");
+    t.setAttribute("aria-expanded", it.classList.contains("open"));
+    SB_OPEN = it.classList.contains("open") ? [...new Set([...SB_OPEN, id])] : SB_OPEN.filter((x) => x !== id);
+    try { localStorage.setItem("ib_sb_open", JSON.stringify(SB_OPEN)); } catch {}
+    return;
+  }
+  if (e.target.closest("a")) document.body.classList.remove("sb-open-wide");
+}, true);
+const wideScreen = () => matchMedia("(min-width:1181px)").matches;
+try { if (localStorage.getItem("ib_sb") === "mini") document.body.classList.add("sb-mini"); } catch {}
+$("#sbToggle").innerHTML = I.sidebar;
+$("#sbToggle").onclick = () => {
+  if (wideScreen()) {
+    const mini = document.body.classList.toggle("sb-mini");
+    try { localStorage.setItem("ib_sb", mini ? "mini" : "open"); } catch {}
+  } else document.body.classList.toggle("sb-open-wide");
 };
+document.addEventListener("click", (e) => { if (document.body.classList.contains("sb-open-wide") && !e.target.closest("#sb,#sbToggle")) document.body.classList.remove("sb-open-wide"); });
+
+/* ---------- الهيدر + الفوتر + شريط الموبايل ---------- */
+function socials() {
+  return [
+    S.telegram && [S.telegram, I.telegram, "تيليكرام"], S.tiktok && [S.tiktok, I.tiktok, "تيك توك"],
+    S.instagram && [S.instagram, I.instagram, "انستكرام"], S.facebook && [S.facebook, I.facebook, "فيسبوك"],
+  ].filter(Boolean);
+}
+function drawChrome() {
+  $("#hdrLinks").innerHTML = navTop("header").map((it) => `<a ${linkAttrs(it)} class="${NAV_ACTIVE === it.id ? "active" : ""}">${esc(it.label)}</a>`).join("");
+  const soc = socials().map(([u, ic, n]) => `<a href="${esc(u)}" target="_blank" rel="noopener" aria-label="${n}" title="${n}">${ic}</a>`).join("");
+  $("#sbFoot").innerHTML = soc; $("#fSoc").innerHTML = soc;
+  const fl = navTop("footer"), half = Math.ceil(fl.length / 2);
+  const li = (it) => `<li><a ${linkAttrs(it)}>${esc(it.label)}</a></li>`;
+  $("#fCol1").innerHTML = fl.slice(0, half).map(li).join(""); $("#fCol2").innerHTML = fl.slice(half).map(li).join("");
+  drawMobileNav();
+}
+function drawMobileNav() {
+  const items = navTop("mobile").slice(0, 4);
+  const activeTop = (() => { const a = navById(NAV_ACTIVE); return a?.parent || a?.id || ""; })();
+  const inBar = items.some((x) => x.id === activeTop);
+  $("#mnavIn").style.gridTemplateColumns = `repeat(${items.length + 1},1fr)`;
+  $("#mnavIn").innerHTML = items.map((it) => `<a ${linkAttrs(it)} class="${activeTop === it.id ? "active" : ""}"${activeTop === it.id ? ' aria-current="page"' : ""}><span class="mi">${navIcon(it.icon)}</span><span class="ml">${esc(it.label.replace(/^برامج الحاسبة$/, "البرامج").replace(/^الأخبار التقنية$/, "الأخبار"))}</span></a>`).join("")
+    + `<button type="button" id="mMore" class="${activeTop && !inBar ? "active" : ""}" aria-haspopup="dialog"><span class="mi">${I.more}</span><span class="ml">المزيد</span></button>`;
+  $("#mMore").onclick = openSheet;
+}
+function openSheet() {
+  const all = navTop().filter((x) => x.places?.sidebar || x.places?.mobile || x.places?.footer);
+  const act = navById(NAV_ACTIVE); const top = act?.parent ? navById(act.parent) : act;
+  const kids = top ? navKids(top) : [];
+  $("#msheetBody").innerHTML = `
+    <div class="gs-box ms-search" id="msSearch">${I.search}<input placeholder="ابحث في الموقع…" readonly></div>
+    <div class="ms-grid">${all.map((it) => `<a ${linkAttrs(it)} class="${top?.id === it.id ? "active" : ""}"><span class="mi">${navIcon(it.icon)}</span>${esc(it.label)}</a>`).join("")}</div>
+    ${kids.length ? `<h3 style="margin-top:18px">${esc(top.label)}</h3><div class="ms-subs">${kids.map((k) => `<a ${linkAttrs(k)}>${esc(k.label)}</a>`).join("")}</div>` : ""}`;
+  $("#msSearch").onclick = () => { closeSheet(); openMobileSearch(); };
+  $("#msheet").classList.add("open"); $("#msheetBg").classList.add("open");
+}
+function closeSheet() { $("#msheet").classList.remove("open"); $("#msheetBg").classList.remove("open"); }
+$("#msheetBg").onclick = () => { closeSheet(); closeSearch(); };
+$("#msheet").addEventListener("click", (e) => { if (e.target.closest("a")) closeSheet(); });
+
+/* ---------- البحث العام ---------- */
+const normAr = (s) => String(s || "").toLowerCase().replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي");
+let SIDX = null;
+async function searchIndex() {
+  if (SIDX) return SIDX;
+  const [apps, news, scs, tools, mini] = await Promise.all([
+    loadApps().catch(() => []), api("/news").catch(() => []), loadSC().catch(() => []),
+    import("/mini/js/tools-list.js").then((m) => m.TOOLS || []).catch(() => []), api("/mini-config").catch(() => ({})),
+  ]);
+  const img = (u) => u ? `<img src="${esc(u)}" alt="" loading="lazy">` : "";
+  const items = [];
+  for (const a of apps) items.push({ type: isGame(a) ? "games" : "apps", title: a.name, sub: a.tagline || "", href: "/app/" + encodeURIComponent(a.slug), icon: img(a.icon) || (isGame(a) ? I.gamepad : I.windows), text: [a.name, a.tagline, a.description, appCats(a).join(" "), (a.keywords || []).join(" ")].join(" ") });
+  for (const n of news) items.push({ type: "news", title: n.title, sub: (n.category || "") + " · " + fmtAgo(n.createdAt), href: "/news/" + encodeURIComponent(n.slug), icon: img(n.image) || I.news, text: [n.title, n.excerpt, n.category].join(" ") });
+  for (const x of scs) items.push({ type: "shortcuts", title: x.name, sub: x.tagline || x.category || "", href: "/shortcuts/" + encodeURIComponent(x.slug), icon: x.icon ? img(x.icon) : esc(x.emoji || "⚡"), text: [x.name, x.original, x.tagline, x.description, x.category, x.author].join(" ") });
+  const ov = mini.items || {};
+  for (const t of tools) { const o = ov[t.id] || {}; if (o.hidden) continue; items.push({ type: "tools", title: o.name || t.name, sub: o.d || t.d, href: "/web-apps#/" + t.id, icon: esc(o.e || t.e || "🧩"), text: [o.name || t.name, o.d || t.d].join(" ") }); }
+  for (const c of (mini.custom || [])) if (!c.hidden) items.push({ type: "tools", title: c.name, sub: c.d, href: c.url, icon: esc(c.e || "🔗"), text: [c.name, c.d].join(" ") });
+  for (const it of navVisible()) items.push({ type: "pages", title: it.label, sub: "قسم بالموقع", href: it.path, icon: navIcon(it.icon), text: it.label });
+  for (const it of items) { it.nt = normAr(it.title); it.nx = normAr(it.text); }
+  return (SIDX = items);
+}
+const SEARCH_TYPES = { apps: ["البرامج", "windows"], games: ["الألعاب", "gamepad"], news: ["الأخبار", "news"], shortcuts: ["الاختصارات", "bolt"], tools: ["التطبيقات المصغرة", "puzzle"], pages: ["أقسام الموقع", "folder"] };
+function searchRun(items, q) {
+  const toks = normAr(q).split(/\s+/).filter(Boolean); if (!toks.length) return [];
+  const out = [];
+  for (const it of items) {
+    if (!toks.every((t) => it.nx.includes(t) || it.nt.includes(t))) continue;
+    const score = (it.nt.startsWith(toks[0]) ? 30 : 0) + (toks.every((t) => it.nt.includes(t)) ? 20 : 0) + (it.type === "pages" ? 5 : 0);
+    out.push([score, it]);
+  }
+  return out.sort((a, b) => b[0] - a[0]).map((x) => x[1]);
+}
+const hl = (s, q) => { let h = esc(s); for (const t of q.split(/\s+/).filter((x) => x.length > 1)) h = h.replace(new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), (m) => `<mark>${m}</mark>`); return h; };
+let gsSel = -1, gsTimer = 0;
+async function gsDraw() {
+  const q = $("#navq").value.trim(), drop = $("#gsDrop");
+  if (!q) { drop.classList.remove("open"); return; }
+  const items = await searchIndex(); if ($("#navq").value.trim() !== q) return;
+  const res = searchRun(items, q); gsSel = -1;
+  const groups = {}; for (const r of res) (groups[r.type] = groups[r.type] || []).length < 4 && groups[r.type].push(r);
+  const shown = Object.entries(SEARCH_TYPES).filter(([k]) => groups[k]);
+  drop.innerHTML = shown.length ? shown.map(([k, [n, ic]]) => `<div class="gs-grp">${n}</div>` + groups[k].map((r) => `<a class="gs-it" role="option" ${isExt(r.href) ? `href="${esc(r.href)}" target="_blank" rel="noopener"` : `href="${esc(r.href)}" data-link`}><span class="gi">${r.icon}</span><span style="min-width:0"><b>${hl(r.title, q)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ""}</span></a>`).join("")).join("")
+    + `<a class="gs-all" href="/search?q=${encodeURIComponent(q)}" data-link>كل النتائج (${res.length}) ←</a>`
+    : `<div class="gs-empty">ماكو نتائج لـ «${esc(q)}»</div><a class="gs-all" href="/request" data-link>ما لكيته؟ اطلبه ←</a>`;
+  drop.classList.add("open");
+}
+function closeSearch() { $("#gsDrop").classList.remove("open"); document.body.classList.remove("gs-mobile-open"); }
+function openMobileSearch() { document.body.classList.add("gs-mobile-open"); setTimeout(() => $("#navq").focus(), 30); if ($("#navq").value) gsDraw(); }
+$("#nsIc").innerHTML = I.search;
+$("#gsBtn").innerHTML = I.search;
+$("#gsBtn").onclick = openMobileSearch;
+$("#navq").addEventListener("input", (e) => {
+  clearTimeout(gsTimer); gsTimer = setTimeout(gsDraw, 120);
+  // بالرئيسية يفلتر البرامج مباشرة كذلك
+  if (location.pathname === "/" && homeDraw) { state.q = e.target.value; state.page = 1; const hq = $("#q"); if (hq) hq.value = state.q; homeDraw(); }
+});
+$("#navq").addEventListener("focus", () => { if ($("#navq").value.trim()) gsDraw(); });
+$("#navq").addEventListener("keydown", (e) => {
+  const its = [...$("#gsDrop").querySelectorAll(".gs-it")];
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!its.length) return; gsSel = (gsSel + (e.key === "ArrowDown" ? 1 : -1) + its.length) % its.length; its.forEach((x, i) => x.classList.toggle("on", i === gsSel)); its[gsSel].scrollIntoView({ block: "nearest" }); }
+  else if (e.key === "Enter") { e.preventDefault(); const q = e.target.value.trim(); if (gsSel >= 0 && its[gsSel]) its[gsSel].click(); else if (q) go("/search?q=" + encodeURIComponent(q)); closeSearch(); e.target.blur(); }
+  else if (e.key === "Escape") { closeSearch(); e.target.blur(); }
+});
+$("#gsDrop").addEventListener("click", (e) => { if (e.target.closest("a")) { closeSearch(); $("#navq").blur(); } });
+document.addEventListener("click", (e) => { if (!e.target.closest("#gsearch,#gsBtn,#msSearch")) closeSearch(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && !/input|textarea|select/i.test(document.activeElement?.tagName || "") && !document.activeElement?.isContentEditable) { e.preventDefault(); if (matchMedia("(max-width:760px)").matches) openMobileSearch(); else $("#navq").focus(); }
+  if (e.key === "Escape") { closeSheet(); document.body.classList.remove("sb-open-wide"); }
+});
+
+$("#yr").textContent = new Date().getFullYear();
 $("#lbX").innerHTML = I.x;
 $("#lbP").innerHTML = I.up.replace("m6 15 6-6 6 6", "m9 6 6 6-6 6");
 $("#lbN").innerHTML = I.up.replace("m6 15 6-6 6 6", "m15 6-6 6 6 6");
-$("#burger").onclick = () => $("#navLinks").classList.toggle("open");
 addEventListener("scroll", () => $("#nav").classList.toggle("scrolled", scrollY > 10), { passive: true });
 
 /* ---------- اختيار التصميم (بالشريط العلوي) ---------- */
@@ -551,16 +755,29 @@ function drawLayMenu() {
   document.addEventListener("click", (e) => { if (!m.contains(e.target) && e.target !== btn) m.classList.remove("open"); });
 })();
 
-/* ---------- التنقل ---------- */
+/* ---------- التنقل (بدون إعادة تحميل) + حفظ موضع التمرير ---------- */
+try { history.scrollRestoration = "manual"; } catch {}
 document.addEventListener("click", (e) => {
   const a = e.target.closest("a[data-link]");
-  if (!a || e.ctrlKey || e.metaKey) return;
+  if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.target === "_blank") return;
   e.preventDefault();
   go(a.getAttribute("href"));
 });
-function go(href) { history.pushState(null, "", href); route(); scrollTo({ top: 0, behavior: "smooth" }); }
-addEventListener("popstate", route);
+let scrollSaveT = 0;
+addEventListener("scroll", () => { clearTimeout(scrollSaveT); scrollSaveT = setTimeout(() => { try { history.replaceState({ ...(history.state || {}), y: scrollY }, ""); } catch {} }, 150); }, { passive: true });
+function go(href, { replace = false } = {}) {
+  const u = new URL(href, location.href);
+  if (u.origin !== location.origin) { location.href = href; return; }
+  const to = u.pathname + u.search + u.hash;
+  try { history.replaceState({ ...(history.state || {}), y: scrollY }, ""); } catch {}
+  history[replace ? "replaceState" : "pushState"]({ y: 0 }, "", to);
+  scrollTo(0, 0);
+  route();
+}
+addEventListener("popstate", (e) => route({ restoreY: e.state?.y || 0 }));
 
+/* ---------- SEO + مسار الصفحة ---------- */
+const SITE_URL = "https://ibraprogram.netlify.app";
 function setMeta(title, desc, kw) {
   document.title = title;
   const set = (sel, attr, v) => { const el = document.head.querySelector(sel); if (el && v) el.setAttribute(attr, v); };
@@ -569,28 +786,76 @@ function setMeta(title, desc, kw) {
   set('meta[property="og:description"]', "content", desc);
   if (kw) set('meta[name="keywords"]', "content", kw);
 }
+function setCanonical(noindex) {
+  const url = SITE_URL + encodeURI(pathNow() === "/" ? "/" : pathNow());
+  $("#canon").href = url; document.head.querySelector('meta[property="og:url"]').content = url;
+  $("#robots").content = noindex ? "noindex,follow" : "index,follow";
+}
+function crumbsFor(id) {
+  const it = navById(id); if (!it || it.id === "home") return [];
+  const par = it.parent && navById(it.parent);
+  const out = []; if (par) out.push({ t: par.label, h: par.path });
+  if (!(par && par.path === it.path)) out.push({ t: it.label, h: it.path });
+  return out;
+}
+function setCrumbs(list) {
+  const el = $("#crumbs");
+  if (!list || !list.length) { el.innerHTML = ""; document.getElementById("ldCrumbs")?.remove(); return; }
+  const all = [{ t: (navById("home")?.label || "الرئيسية"), h: "/" }, ...list];
+  el.innerHTML = `<ol>${all.map((c, i) => i === all.length - 1 ? `<li><span aria-current="page">${esc(c.t)}</span></li>` : `<li><a href="${esc(c.h)}" data-link>${esc(c.t)}</a></li>`).join("")}</ol>`;
+  let ld = document.getElementById("ldCrumbs"); if (!ld) { ld = document.createElement("script"); ld.type = "application/ld+json"; ld.id = "ldCrumbs"; document.head.append(ld); }
+  ld.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: all.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.t, item: SITE_URL + encodeURI(c.h || pathNow()) })) });
+}
+function setNavActive(id) { NAV_ACTIVE = id || ""; drawSidebar(); drawChrome(); }
 
-async function route() {
-  $("#navLinks").classList.remove("open");
-  const p = decodeURI(location.pathname);
-  const nav = p.startsWith("/online") ? "online" : p.startsWith("/shortcuts") ? "shortcuts" : p.startsWith("/requests") ? "requests" : p.startsWith("/about") ? "about" : p.startsWith("/news") ? "news" : p.startsWith("/app/") ? "" : "home";
-  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("active", a.dataset.nav === nav));
-  document.body.classList.toggle("is-home", nav === "home");
-  if (nav !== "home") homeDraw = null;
+/* ---------- جدول المسارات ---------- */
+const ALIASES = { "/online": "/web-apps", "/requests": "/request", "/programs": "/software", "/apps": "/software", "/tools": "/web-apps", "/mini-apps": "/web-apps", "/jamii-app": "/university" };
+const ROUTES = [
+  [/^\/$/, "home", () => renderHome()],
+  [/^\/software$/, "software", () => renderListing("software")],
+  [/^\/games$/, "games", () => renderListing("games")],
+  [/^\/android$/, "android", () => renderListing("android")],
+  [/^\/apple$/, "apple", () => renderListing("apple")],
+  [/^\/category\/(.+)$/, "software", (m) => renderListing("cat", m[1])],
+  [/^\/app\/(.+)$/, "", (m) => renderApp(m[1])],
+  [/^\/news\/(.+)$/, "news", (m) => renderArticle(m[1])],
+  [/^\/news$/, "news", () => renderNews()],
+  [/^\/shortcuts\/manual$/, "shortcuts-manual", () => { scTab = "manual"; scCat = "all"; return renderShortcuts(); }],
+  [/^\/shortcuts\/(.+)$/, "shortcuts", (m) => renderShortcut(m[1])],
+  [/^\/shortcuts$/, "shortcuts-ready", () => { scTab = "ready"; return renderShortcuts(); }],
+  [/^\/web-apps$/, "webapps", () => renderOnline()],
+  [/^\/university$/, "university", () => renderUniversity()],
+  [/^\/request$/, "request", () => renderRequests()],
+  [/^\/about$/, "about", () => renderAbout()],
+  [/^\/contact$/, "contact", () => renderContact()],
+  [/^\/search$/, "", () => renderSearch()],
+];
+let routeSeq = 0;
+async function route({ restoreY } = {}) {
+  const seq = ++routeSeq;
+  closeSheet(); closeSearch(); document.body.classList.remove("sb-open-wide");
+  let p = pathNow();
+  if (ALIASES[p]) { p = ALIASES[p]; history.replaceState(history.state, "", p + location.search + location.hash); }
+  let m = null, r = ROUTES.find(([re]) => (m = p.match(re)));
+  const navId = r ? r[1] : "";
+  // قسم أضافه المدير برابط داخلي يطابق مسار موجود يتفعّل هو
+  const custom = r && navById(navId)?.path === p ? null : navVisible().find((x) => !x.builtin && !isExt(x.path) && decodeURI(x.path) === p);
+  document.body.classList.toggle("is-home", navId === "home");
+  if (navId !== "home") homeDraw = null;
+  setNavActive(custom?.id || navId);
+  setCrumbs(navId === "home" ? [] : crumbsFor(custom?.id || navId));
+  setCanonical(!r || navId === "" && p === "/search");
+  view.classList.remove("vt"); view.classList.add("vt-out");
   try {
-    if (p.startsWith("/app/")) return await renderApp(p.slice(5));
-    if (p.startsWith("/online")) return renderOnline();
-    if (p === "/shortcuts/manual") { scTab = "manual"; scCat = "all"; return await renderShortcuts(); }
-    if (p.startsWith("/shortcuts/")) return await renderShortcut(p.slice(11));
-    if (p.startsWith("/shortcuts")) { scTab = "ready"; return await renderShortcuts(); }
-    if (p.startsWith("/news/")) return await renderArticle(p.slice(6));
-    if (p.startsWith("/news")) return await renderNews();
-    if (p.startsWith("/requests")) return await renderRequests();
-    if (p.startsWith("/about")) return await renderAbout();
-    return await renderHome();
+    if (r) await r[2](m); else render404();
   } catch (e) {
-    view.innerHTML = `<div class="empty"><div class="big">⚠️</div>${esc(e.message)}<br><br><a class="btn" href="/" data-link>الرئيسية</a></div>`;
+    if (seq !== routeSeq) return;
+    if (/404|غير موجود/.test(e.message || "")) render404(e.message);
+    else view.innerHTML = `<div class="empty"><div class="big">⚠️</div>${esc(e.message)}<br><br><a class="btn" href="/" data-link>الرئيسية</a></div>`;
   }
+  if (seq !== routeSeq) return;
+  view.classList.remove("vt-out"); void view.offsetWidth; view.classList.add("vt");
+  if (restoreY) requestAnimationFrame(() => scrollTo(0, restoreY));
 }
 
 async function loadApps() { if (!APPS) APPS = await api("/apps"); return APPS; }
@@ -926,6 +1191,7 @@ async function renderApp(slug) {
   view.onclick = null;
   view.innerHTML = '<div class="spinner"></div>';
   const a = await api("/apps/" + encodeURIComponent(decodeURIComponent(slug)) + "?view=1");
+  { const sec = isGame(a) ? "games" : isDesktop(a) ? "software" : a.platforms?.android ? "android" : a.platforms?.ios ? "apple" : "software"; setNavActive(sec); setCrumbs([...crumbsFor(sec), { t: a.name }]); }
   setMeta(`${a.name} — تحميل | ${S.siteName}`, a.tagline || a.description.slice(0, 160), (a.keywords || []).join(", "));
   const plats = Object.keys(PLATFORMS).filter((p) => a.platforms?.[p]?.length);
   let cur = plats[0];
@@ -1233,7 +1499,7 @@ window.addEventListener("message", (e) => {
   if (e.origin !== location.origin || !e.data || typeof e.data !== "object") return;
   const f = document.getElementById("miniFrame"); if (!f) return;
   if (e.data.type === "mini-height") f.style.height = Math.max(400, e.data.h) + "px";
-  if (e.data.type === "mini-nav") { history.replaceState(history.state, "", "/online" + (e.data.hash && e.data.hash !== "#/" ? e.data.hash : "")); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  if (e.data.type === "mini-nav") { history.replaceState(history.state, "", "/web-apps" + (e.data.hash && e.data.hash !== "#/" ? e.data.hash : "")); window.scrollTo({ top: 0, behavior: "smooth" }); }
 });
 
 /* ---------- اختصارات الآيفون ---------- */
@@ -1269,7 +1535,7 @@ async function renderShortcuts() {
       <a href="/shortcuts/manual" data-link class="${scTab === "manual" ? "on" : ""}" style="text-decoration:none">🛠️ اختصارات يدوية <small>${manualN}</small></a>
     </div>
     <div class="sc-intro glass"><div><b>اختصارات جاهزة لتطبيق «الاختصارات» بالآيفون</b><div class="sub" style="font-size:.88rem">${scTab === "manual" ? "اختصارات تسوّيها بنفسك بدقيقة — كل إجراء مكتوب بالترتيب." : "اختصارات موقّعة من مطوريها — اضغط «احصل على الاختصار» من الآيفون، ينفتح تطبيق الاختصارات ← «إضافة اختصار»."}</div></div>
-    <a class="btn" href="/online" data-link>🧩 تطبيقات أونلاين</a></div>
+    <a class="btn" href="/web-apps" data-link>🧩 التطبيقات المصغرة</a></div>
     <div class="navsearch" style="display:flex;max-width:none;margin-bottom:12px"><span class="ns-ic">${I.search}</span><input id="scq" placeholder="دوّر على اختصار…" value="${esc(scQ)}" autocomplete="off"></div>
     ${cats.length > 1 ? `<div class="filters" id="scf"><button data-c="all" class="${scCat === "all" ? "on" : ""}">${I.grid} الكل</button>${cats.map((c) => `<button data-c="${esc(c)}" class="${scCat === c ? "on" : ""}">${SC_EMOJI[c] || ""} ${esc(c)}</button>`).join("")}</div>` : ""}
     <div id="scg"></div>
@@ -1293,8 +1559,9 @@ async function renderShortcut(slug) {
   view.innerHTML = '<div class="spinner"></div>';
   const list = await loadSC();
   const x = list.find((y) => y.slug === decodeURIComponent(slug));
-  if (!x) { view.innerHTML = `<div class="empty"><div class="big">⚡</div>الاختصار غير موجود<br><br><a class="btn" href="/shortcuts" data-link>كل الاختصارات</a></div>`; return; }
+  if (!x) return render404("الاختصار غير موجود — يمكن انحذف أو تغيّر اسمه.");
   setMeta(`${x.name} — اختصار آيفون | ${S.siteName}`, x.tagline || x.description?.slice(0, 160) || "اختصار جاهز للآيفون", (x.keywords || []).join(", "));
+  setCrumbs([...crumbsFor("shortcuts"), ...(x.link ? [] : [{ t: "اختصارات يدوية", h: "/shortcuts/manual" }]), { t: x.name }]);
   const url = location.origin + "/shortcuts/" + encodeURIComponent(x.slug);
   const steps = (x.steps || "").split(/\n+/).map((t) => t.replace(/^\s*[\d٠-٩]+[.)-]\s*/, "").trim()).filter(Boolean);
   const same = list.filter((y) => !!y.link === !!x.link);
@@ -1418,6 +1685,7 @@ async function renderArticle(slug) {
   view.innerHTML = '<div class="spinner"></div>';
   const n = await api("/news/" + encodeURIComponent(decodeURIComponent(slug)) + "?view=1");
   setMeta(`${n.title} | ${S.siteName}`, n.excerpt || n.title);
+  setCrumbs([...crumbsFor("news"), ...(n.category ? [{ t: n.category, h: "/news" }] : []), { t: n.title }]);
   const url = location.origin + "/news/" + encodeURIComponent(n.slug);
   const related = (await api("/news?limit=6").catch(() => [])).filter((x) => x.slug !== n.slug).slice(0, 4);
   view.innerHTML = `
@@ -1466,8 +1734,165 @@ async function renderAbout() {
     <div class="big">حول</div>
     <p style="font-size:1.15rem">برمجة وتطوير <b class="gold-text">ابراهيم الخزرجي</b></p>
     <p class="sub" style="margin-top:8px">تيليكرام: <a href="https://t.me/ibraprogram" target="_blank" rel="noopener" style="color:var(--gold3)" dir="ltr">t.me/ibraprogram</a> · تيك توك: <a href="https://www.tiktok.com/@ibraprogram" target="_blank" rel="noopener" style="color:var(--gold3)" dir="ltr">ibraprogram</a></p>
-    <div style="margin-top:18px"><a class="btn" href="/requests" data-link>${I.chat} عندك فكرة تطبيق؟ اطلبه</a></div>
+    <div style="margin-top:18px"><a class="btn" href="/request" data-link>${I.chat} عندك فكرة تطبيق؟ اطلبه</a></div>
   </section>`;
+}
+
+/* =========================================================
+   قوالب الصفحات الموحّدة
+   ========================================================= */
+const LIST_KINDS = {
+  software: { nav: "software", icon: "windows", desc: "برامج الحاسبة المجانية — ويندوز وماك — بروابط تحميل متعددة.", filter: (a) => !isGame(a) && isDesktop(a), chips: "cats" },
+  games: { nav: "games", icon: "gamepad", desc: "ألعاب مجانية للحاسبة والموبايل من تطوير ابراهيم الخزرجي.", filter: isGame, chips: "plats" },
+  android: { nav: "android", icon: "android", desc: "تطبيقات وألعاب أندرويد (APK) مجانية.", filter: (a) => !!a.platforms?.android, chips: "type" },
+  apple: { nav: "apple", icon: "ios", desc: "تطبيقات آيفون وآيباد وماك.", filter: (a) => !!(a.platforms?.ios || a.platforms?.mac), chips: "type" },
+  cat: { nav: "software", icon: "folder", desc: "", filter: () => true, chips: "plats" },
+};
+const LSTATE = {};
+const LSORTS = { new: "الأحدث", downloads: "الأكثر تحميلاً", featured: "المميزة أولاً", name: "حسب الاسم" };
+async function renderListing(kind, arg) {
+  view.onclick = null;
+  const K = LIST_KINDS[kind], it = navById(K.nav);
+  const title = kind === "cat" ? arg : (it?.label || kind);
+  const desc = kind === "cat" ? `كل البرامج والتطبيقات بقسم «${arg}».` : K.desc;
+  setMeta(`${title} | ${S.siteName}`, desc);
+  if (kind === "cat") setCrumbs([...crumbsFor("software"), { t: arg }]);
+  if (!APPS) view.innerHTML = '<div class="spinner"></div>';
+  const apps = (await loadApps()).filter((a) => kind === "cat" ? appCats(a).includes(arg) : K.filter(a));
+  if (kind === "cat" && !apps.length) return render404(`ماكو قسم باسم «${arg}».`);
+  const key = location.pathname;
+  const st = LSTATE[key] || (LSTATE[key] = { q: "", chip: "all", sort: "new", page: 1, view: (() => { try { return localStorage.getItem("ib_lview") || "grid"; } catch { return "grid"; } })() });
+  // شرائح الفلترة
+  let chips = [];
+  if (K.chips === "cats") { const c = {}; for (const a of apps) for (const x of appCats(a)) c[x] = (c[x] || 0) + 1; chips = Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, esc(k), n, (a) => appCats(a).includes(k)]); }
+  else if (K.chips === "plats") { chips = Object.keys(PLATFORMS).map((p) => [p, `${I[p] || ""} ${PLATFORMS[p].name}`, apps.filter((a) => a.platforms?.[p]).length, (a) => !!a.platforms?.[p]]).filter((x) => x[2]); }
+  else if (K.chips === "type") { chips = [["apps", `${I.windows} تطبيقات`, apps.filter((a) => !isGame(a)).length, (a) => !isGame(a)], ["games", `${I.gamepad} ألعاب`, apps.filter(isGame).length, isGame]].filter((x) => x[2]); }
+  const PER = 12;
+  view.innerHTML = `
+    <header class="pg-head">
+      <span class="pg-ic">${kind === "cat" ? catIcon(arg) : navIcon(it?.icon || K.icon)}</span>
+      <div class="grow"><h1>${esc(title)}</h1><p>${esc(desc)}</p></div>
+      <span class="pg-count">${apps.length} ${kind === "games" ? "لعبة" : "برنامج"}</span>
+    </header>
+    ${S.notice ? `<div class="notice" style="margin-bottom:10px">${esc(S.notice)}</div>` : ""}
+    <div class="toolbar">
+      <label class="tb-search">${I.search}<input id="lq" type="search" placeholder="ابحث داخل «${esc(title)}»…" value="${esc(st.q)}" autocomplete="off"></label>
+      <select id="ls" aria-label="الترتيب">${Object.entries(LSORTS).map(([k, v]) => `<option value="${k}" ${st.sort === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+      <div class="vt-seg" id="lv" role="group" aria-label="طريقة العرض">${[["grid", I.grid, "مربعات"], ["list", I.menu, "قائمة"], ["cover", I.image, "صور"]].map(([k, ic, n]) => `<button data-v="${k}" class="${st.view === k ? "on" : ""}" title="${n}" aria-label="${n}">${ic}</button>`).join("")}</div>
+    </div>
+    ${chips.length > 1 ? `<div class="chips-row" id="lc"><button data-c="all" class="${st.chip === "all" ? "on" : ""}">الكل <b>${apps.length}</b></button>${chips.map(([k, lbl, n]) => `<button data-c="${esc(k)}" class="${st.chip === k ? "on" : ""}">${lbl} <b>${n}</b></button>`).join("")}</div>` : ""}
+    <div id="lgrid"></div><div class="pager" id="lpager"></div>`;
+  const draw = () => {
+    const q = normAr(st.q.trim()), chip = chips.find((c) => c[0] === st.chip);
+    let list = apps.filter((a) => (!chip || chip[3](a)) && (!q || normAr([a.name, a.tagline, a.description, appCats(a).join(" "), (a.keywords || []).join(" ")].join(" ")).includes(q)));
+    if (st.sort === "downloads") list.sort((a, b) => (b.downloads || 0) - (a.downloads || 0));
+    else if (st.sort === "featured") list.sort((a, b) => (b.featured - a.featured) || (b.createdAt || "").localeCompare(a.createdAt || ""));
+    else if (st.sort === "name") list.sort((a, b) => a.name.localeCompare(b.name, "ar"));
+    else list.sort((a, b) => (b.updatedAt || b.createdAt || "").localeCompare(a.updatedAt || a.createdAt || ""));
+    const pages = Math.max(1, Math.ceil(list.length / PER)); st.page = Math.min(Math.max(1, st.page), pages);
+    const slice = list.slice((st.page - 1) * PER, st.page * PER), g = $("#lgrid");
+    if (!list.length) g.className = "", g.innerHTML = `<div class="empty"><div class="big">🔍</div>ماكو نتائج${st.q ? ` لـ «${esc(st.q)}»` : ""}<br><br><a class="btn" href="/request" data-link>${I.chat} اطلب برنامج</a></div>`;
+    else if (st.view === "list") { g.className = "applist"; g.innerHTML = slice.map(rowList).join(""); }
+    else if (st.view === "cover") { g.className = "grid cover-grid"; g.innerHTML = slice.map(cardCover).join(""); }
+    else { g.className = "grid"; g.innerHTML = slice.map(cardGrid).join(""); }
+    const bt = (p, lbl, dis, on) => `<button class="pg-b${on ? " on" : ""}" ${dis ? "disabled" : ""} data-page="${p}">${lbl || p}</button>`;
+    let nums = "", last = 0; for (let i = 1; i <= pages; i++) if (i === 1 || i === pages || Math.abs(i - st.page) <= 1) { if (i - last > 1) nums += '<span class="pg-dots">…</span>'; nums += bt(i, null, false, i === st.page); last = i; }
+    $("#lpager").innerHTML = pages > 1 ? bt(st.page - 1, "‹", st.page <= 1) + nums + bt(st.page + 1, "›", st.page >= pages) : "";
+  };
+  draw();
+  $("#lq").oninput = (e) => { st.q = e.target.value; st.page = 1; draw(); };
+  $("#ls").onchange = (e) => { st.sort = e.target.value; st.page = 1; draw(); };
+  $("#lv").onclick = (e) => { const b = e.target.closest("[data-v]"); if (!b) return; st.view = b.dataset.v; try { localStorage.setItem("ib_lview", st.view); } catch {} $("#lv .on")?.classList.remove("on"); b.classList.add("on"); draw(); };
+  $("#lc") && ($("#lc").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; st.chip = b.dataset.c; st.page = 1; $("#lc .on")?.classList.remove("on"); b.classList.add("on"); draw(); });
+  view.onclick = (e) => {
+    const pg = e.target.closest("[data-page]"); if (pg && !pg.disabled) { st.page = +pg.dataset.page; draw(); $(".toolbar")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    const card = e.target.closest("[data-slug]"); if (card) go("/app/" + encodeURIComponent(card.dataset.slug));
+  };
+}
+
+async function renderSearch() {
+  view.onclick = null;
+  const q = (new URLSearchParams(location.search).get("q") || "").trim();
+  setMeta(q ? `نتائج البحث: ${q} | ${S.siteName}` : `البحث | ${S.siteName}`, "ابحث في البرامج والألعاب والأخبار والاختصارات والتطبيقات المصغرة.");
+  setCrumbs([{ t: q ? `البحث: ${q}` : "البحث" }]);
+  const tab = new URLSearchParams(location.search).get("t") || "all";
+  view.innerHTML = `<header class="pg-head"><span class="pg-ic">${I.search}</span><div class="grow"><h1>البحث في الموقع</h1><p>البرامج، الألعاب، الأخبار، الاختصارات، التطبيقات المصغرة وأقسام الموقع.</p></div></header>
+    <form class="toolbar" id="sf"><label class="tb-search" style="height:48px">${I.search}<input id="sq" type="search" value="${esc(q)}" placeholder="اكتب اسم برنامج أو لعبة أو خبر…" autocomplete="off" autofocus></label><button class="btn gold" type="submit">بحث</button></form>
+    <div id="sr"><div class="spinner"></div></div>`;
+  $("#sf").onsubmit = (e) => { e.preventDefault(); const v = $("#sq").value.trim(); go("/search" + (v ? "?q=" + encodeURIComponent(v) : ""), { replace: true }); };
+  if (!q) { $("#sr").innerHTML = `<div class="empty"><div class="big">🔎</div>اكتب كلمة حتى نبحث</div>`; return; }
+  const res = searchRun(await searchIndex(), q);
+  const by = {}; for (const r of res) (by[r.type] = by[r.type] || []).push(r);
+  const types = Object.keys(SEARCH_TYPES).filter((k) => by[k]);
+  const item = (r) => `<a class="sr-it" ${isExt(r.href) ? `href="${esc(r.href)}" target="_blank" rel="noopener"` : `href="${esc(r.href)}" data-link`}><span class="gi">${r.icon}</span><span style="min-width:0"><b>${hl(r.title, q)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ""}</span></a>`;
+  const qs = (t) => "/search?q=" + encodeURIComponent(q) + (t === "all" ? "" : "&t=" + t);
+  $("#sr").innerHTML = !res.length
+    ? `<div class="empty"><div class="big">🤷</div>ماكو نتائج لـ «${esc(q)}»<br><br><a class="btn gold" href="/request" data-link>${I.chat} اطلبه وأسويه إلك</a></div>`
+    : `<div class="sr-tabs chips-row"><button data-t="all" class="${tab === "all" ? "on" : ""}">الكل <b>${res.length}</b></button>${types.map((k) => `<button data-t="${k}" class="${tab === k ? "on" : ""}">${navIcon(SEARCH_TYPES[k][1])} ${SEARCH_TYPES[k][0]} <b>${by[k].length}</b></button>`).join("")}</div>`
+      + (tab === "all" ? types : types.filter((k) => k === tab)).map((k) => `<section class="sr-sec"><h2>${navIcon(SEARCH_TYPES[k][1])} ${SEARCH_TYPES[k][0]} <span class="chip">${by[k].length}</span></h2><div class="sr-list">${(tab === "all" ? by[k].slice(0, 6) : by[k]).map(item).join("")}</div>${tab === "all" && by[k].length > 6 ? `<p style="margin-top:10px"><a class="btn sm" href="${qs(k)}" data-link>عرض كل ${SEARCH_TYPES[k][0]} (${by[k].length})</a></p>` : ""}</section>`).join("");
+  $("#sr").querySelector(".sr-tabs")?.addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) go(qs(b.dataset.t), { replace: true }); });
+}
+
+const UNI_SERVICES = [
+  ["analyze", "📄", "تحليل الملفات", "ارفع PDF أو Word أو صورة — يلخّصها ويطلعلك أهم النقاط والأسئلة."],
+  ["reports", "📝", "عمل تقارير", "تقرير جامعي مرتب بمقدمة وفقرات وخاتمة ومصادر، جاهز للطباعة."],
+  ["research", "🎓", "عمل بحث", "بحث كامل بالفصول والمراجع حسب موضوعك ومرحلتك."],
+  ["translate", "🌐", "الترجمة", "ترجمة نصوص وملفات بين العربي والإنكليزي وغيرها."],
+  ["library", "🗂️", "المستودع", "كل شغلك محفوظ بمكان واحد وترجعله بأي وقت."],
+  ["sites", "🤖", "مواقع ذكاء مجانية", "أفضل مواقع الذكاء الاصطناعي المجانية للطلاب."],
+];
+async function renderUniversity() {
+  view.onclick = null;
+  const it = navById("university");
+  setMeta(`${it?.label || "التطبيق الجامعي"} — ابرا جامعي | ${S.siteName}`, "ابرا جامعي: تحليل الملفات، التقارير، البحوث والترجمة للطلاب — مجاني ويشتغل على الموبايل والحاسبة.");
+  view.innerHTML = `
+    <section class="banner fade">
+      <div class="pg-ic" style="background:#fff;color:var(--brand)">${I.cap}</div>
+      <div class="grow"><h2>ابرا جامعي 🎓</h2><p>تطبيق الطالب الجامعي — حلّل ملفاتك، سوّي تقاريرك وبحوثك، وترجم، بمكان واحد. مجاني ويشتغل على الآيفون والأندرويد والحاسبة.</p></div>
+      <a class="btn" href="/jamii/">${I.play} افتح التطبيق</a>
+    </section>
+    <div class="sec-head"><h2>${I.grid} الخدمات</h2></div>
+    <div class="svc-grid">${UNI_SERVICES.map(([id, e, t, d]) => `<a class="svc fade" href="/jamii/#/${id}"><span class="si">${e}</span><b>${t}</b><p>${d}</p><span class="go">افتح الخدمة ←</span></a>`).join("")}</div>
+    <div class="sec-head" style="margin-top:26px"><h2>${I.download} ثبّته على جهازك</h2></div>
+    <div class="svc-grid">
+      <a class="svc" href="/jamii/#/install"><span class="si">📲</span><b>تثبيت كتطبيق</b><p>من سفاري أو كروم: مشاركة ← «إضافة للشاشة الرئيسية» ويصير تطبيق بأيقونة.</p><span class="go">طريقة التثبيت ←</span></a>
+      <a class="svc" href="/request" data-link><span class="si">💡</span><b>تريد خدمة جديدة؟</b><p>اكتب طلبك وأضيفها للتطبيق الجامعي.</p><span class="go">اطلب ←</span></a>
+    </div>`;
+}
+
+async function renderContact() {
+  view.onclick = null;
+  const it = navById("contact");
+  setMeta(`${it?.label || "اتصل بنا"} | ${S.siteName}`, "تواصل ويه ابراهيم الخزرجي عن طريق تيليكرام وتيك توك، أو اطلب برنامج.");
+  const ch = [
+    S.telegram && [S.telegram, I.telegram, "تيليكرام", "أسرع طريقة — راسلني أو تابع القناة لكل جديد", "t.me/ibraprogram"],
+    S.tiktok && [S.tiktok, I.tiktok, "تيك توك", "فيديوهات البرامج الجديدة وطريقة الاستخدام", "@ibraprogram"],
+    S.instagram && [S.instagram, I.instagram, "انستكرام", "", ""], S.facebook && [S.facebook, I.facebook, "فيسبوك", "", ""],
+    S.phone && ["tel:" + S.phone, I.phone, "الهاتف", "", S.phone],
+  ].filter(Boolean);
+  view.innerHTML = `
+    <header class="pg-head"><span class="pg-ic">${I.mail}</span><div class="grow"><h1>${esc(it?.label || "اتصل بنا")}</h1><p>عندك سؤال، مشكلة بتحميل برنامج، أو فكرة؟ تواصل وياي من هنا.</p></div></header>
+    <div class="svc-grid">
+      ${ch.map(([u, ic, n, d, h]) => `<a class="svc fade" href="${esc(u)}" ${u.startsWith("tel:") ? "" : 'target="_blank" rel="noopener"'}><span class="si">${ic}</span><b>${n}</b>${d ? `<p>${esc(d)}</p>` : ""}${h ? `<span class="go" dir="ltr">${esc(h)}</span>` : ""}</a>`).join("")}
+      <a class="svc fade" href="/request" data-link><span class="si">${I.chat}</span><b>طلب برنامج</b><p>اكتب فكرة البرنامج أو التطبيق اللي تحتاجه وصوّت على طلبات غيرك.</p><span class="go">اطلب الآن ←</span></a>
+    </div>
+    <section class="credit glass fade" style="margin-top:24px">
+      <div class="big">حول</div>
+      <p style="font-size:1.1rem">برمجة وتطوير <b class="gold-text">ابراهيم الخزرجي</b></p>
+      <p class="sub" style="margin-top:8px;line-height:2"><a href="https://ibraprogram.netlify.app/" dir="ltr" style="color:var(--gold3)">ibraprogram.netlify.app</a> · <a href="https://t.me/ibraprogram" target="_blank" rel="noopener" dir="ltr" style="color:var(--gold3)">t.me/ibraprogram</a> · TikTok: <a href="https://www.tiktok.com/@ibraprogram" target="_blank" rel="noopener" dir="ltr" style="color:var(--gold3)">ibraprogram</a></p>
+    </section>`;
+}
+
+function render404(msg) {
+  view.onclick = null;
+  setMeta(`الصفحة غير موجودة | ${S.siteName}`, "الصفحة المطلوبة غير موجودة.");
+  $("#robots").content = "noindex,follow";
+  setCrumbs([{ t: "الصفحة غير موجودة" }]); setNavActive("");
+  const main = navTop("sidebar").slice(0, 8);
+  view.innerHTML = `<section class="nf fade"><div class="code">404</div><h1>الصفحة غير موجودة</h1><p>${esc(msg || "الرابط غلط أو الصفحة انتقلت لمكان ثاني.")}</p>
+    <form class="tb-search" id="nfS">${I.search}<input placeholder="ابحث عن اللي تريده…" aria-label="بحث"></form>
+    <div class="links">${main.map((it) => `<a class="btn sm" ${linkAttrs(it)}>${navIcon(it.icon)} ${esc(it.label)}</a>`).join("")}</div></section>`;
+  $("#nfS").onsubmit = (e) => { e.preventDefault(); const v = e.target.querySelector("input").value.trim(); if (v) go("/search?q=" + encodeURIComponent(v)); };
 }
 
 /* ---------- شريط الأخبار العام (يظهر بكل الصفحات) ---------- */
@@ -1499,6 +1924,10 @@ async function mountTickers() {
   try { if (!sessionStorage.getItem("ib_visited")) { sessionStorage.setItem("ib_visited", "1"); api("/visit", { method: "POST" }).catch(() => {}); } } catch {}
   S = { siteName: "IBRA STORE", siteSubtitle: "برامج وتطبيقات ابراهيم الخزرجي", heroTitle: "برامجي وتطبيقاتي بمكان واحد", heroText: "", developerName: "ابراهيم الخزرجي", developerBio: "", ...S };
   $("#siteName").textContent = S.siteName; $("#siteSub").textContent = S.siteSubtitle;
+  if (Array.isArray(S.nav) && S.nav.length) NAV = S.nav;
+  $("#fName").textContent = S.siteName; if (S.developerBio) $("#fBio").textContent = S.siteSubtitle + " — " + S.developerBio.slice(0, 140);
+  drawChrome(); drawSidebar();
+  loadApps().then(drawSidebar).catch(() => {});
   if (S.telegram) $("#fTg").href = S.telegram;
   if (S.tiktok) $("#fTt").href = S.tiktok;
   // الثيم: تفضيل الزائر إن وجد، وإلا ثيم الموقع الافتراضي

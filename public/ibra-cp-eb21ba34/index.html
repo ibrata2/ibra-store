@@ -178,6 +178,7 @@ pre.post{white-space:pre-wrap;background:var(--sunken);border:1px solid var(--li
     <button class="tab" data-t="news"></button>
     <button class="tab" data-t="requests"></button>
     <button class="tab" data-t="reports"></button>
+    <button class="tab" data-t="nav"></button>
     <button class="tab" data-t="settings"></button>
     <button class="tab" data-t="backup"></button>
     <div class="foot" style="margin-top:auto;display:flex;flex-direction:column;gap:6px">
@@ -235,7 +236,7 @@ function guessCats(a) {
   return [...out];
 }
 
-const TABS = { apps: [I.grid, "التطبيقات"], distribute: [I.folder, "توزيع الأقسام"], shortcuts: [I.ios, "اختصارات الآيفون"], mini: [I.grid, "التطبيقات الأونلاين"], news: [I.fire, "الأخبار التقنية"], requests: [I.chat, "الطلبات"], reports: [I.warn, "بلاغات الروابط"], settings: [I.gear, "إعدادات الموقع"], backup: [I.cloud, "نسخة احتياطية"] };
+const TABS = { apps: [I.grid, "التطبيقات"], distribute: [I.folder, "توزيع الأقسام"], shortcuts: [I.ios, "اختصارات الآيفون"], mini: [I.grid, "التطبيقات الأونلاين"], news: [I.fire, "الأخبار التقنية"], requests: [I.chat, "الطلبات"], reports: [I.warn, "بلاغات الروابط"], nav: [I.menu, "الأقسام والقوائم"], settings: [I.gear, "إعدادات الموقع"], backup: [I.cloud, "نسخة احتياطية"] };
 const NEWS_CATS = ["الذكاء الاصطناعي", "البرامج والتطبيقات", "الهواتف", "الأمن السيبراني", "الحواسيب والأجهزة", "الإنترنت والشبكات", "الألعاب", "عام تقني"];
 // مستودعات GitHub للتطبيقات المنشورة — تتعبّى تلقائياً بخانة التعديل حتى ما تحتاج تجيبها يدوي
 const GH_REPOS = {
@@ -276,7 +277,7 @@ async function refresh() {
 function openTab(t) {
   TAB = t;
   $$(".side .tab").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
-  ({ apps: drawApps, distribute: drawDistribute, shortcuts: drawShortcuts, mini: drawMini, news: drawNews, requests: drawRequests, reports: drawReports, settings: drawSettings, backup: drawBackup })[t]();
+  ({ apps: drawApps, distribute: drawDistribute, shortcuts: drawShortcuts, mini: drawMini, news: drawNews, requests: drawRequests, reports: drawReports, nav: drawNav, settings: drawSettings, backup: drawBackup })[t]();
   scrollTo(0, 0);
 }
 
@@ -1459,6 +1460,117 @@ function drawSettings() {
 }
 
 /* ========== نسخة احتياطية ========== */
+/* ========== الأقسام والقوائم ========== */
+const NAV_ICONS = ["home", "windows", "gamepad", "news", "android", "ios", "mac", "bolt", "cap", "puzzle", "chat", "info", "mail", "folder", "star", "fire", "tv", "web", "shield", "image", "play", "download", "gear", "user", "tag", "check", "edit", "grid", "medal", "clock"];
+const NAV_PLACES = [["sidebar", "القائمة الجانبية"], ["mobile", "شريط الموبايل"], ["header", "الهيدر"], ["footer", "الفوتر"]];
+let NAVS = [];
+const navIco = (k) => IB.icons[k] || `<span style="font-size:1.1rem">${esc(k || "📁")}</span>`;
+async function drawNav() {
+  main.innerHTML = '<div class="topbar"><h1>الأقسام والقوائم</h1></div><div class="spinner"></div>';
+  try { NAVS = await api("/admin/nav"); } catch (er) { main.innerHTML = `<div class="empty glass">${esc(er.message)}</div>`; return; }
+  listNav();
+}
+function navOrdered() {
+  const tops = NAVS.filter((x) => !x.parent), out = [];
+  for (const t of tops) { out.push(t); for (const k of NAVS.filter((x) => x.parent === t.id)) out.push(k); }
+  return out;
+}
+function listNav() {
+  const mob = NAVS.filter((x) => !x.parent && !x.hidden && x.places.mobile).length;
+  main.innerHTML = `
+    <div class="topbar"><h1>الأقسام والقوائم</h1><span class="sp"></span>
+      <a class="btn" href="/" target="_blank">${I.eye} الموقع</a>
+      <button class="btn" id="navReset">استرجاع الافتراضي</button>
+      <button class="btn gold" id="navNew">${I.plus} قسم جديد</button></div>
+    <div class="glass" style="padding:14px 18px;margin-bottom:14px;line-height:1.9">
+      اسحب القسم من <b>⠿</b> حتى تغيّر ترتيبه (أو استعمل الأسهم). كل قسم تختار وين يطلع: القائمة الجانبية، شريط الموبايل، الهيدر، الفوتر.
+      <div class="sub">شريط الموبايل يعرض أول 4 أقسام مفعّلة + زر «المزيد» — هسه مفعّل ${mob}${mob > 4 ? " (الزايد يطلع بالمزيد بس)" : ""}. الأقسام الأساسية ما تنحذف، بس تنخفي.</div>
+    </div>
+    <div id="navList">${navOrdered().map((x) => `
+      <div class="row-app glass nav-row" draggable="true" data-id="${esc(x.id)}" style="${x.parent ? "margin-inline-start:42px;" : ""}${x.hidden ? "opacity:.55;" : ""}">
+        <span class="drag" title="اسحب للترتيب" style="cursor:grab;font-size:1.3rem;color:var(--dim)">⠿</span>
+        <div class="app-icon" style="width:42px;height:42px;color:var(--gold)">${navIco(x.icon)}</div>
+        <div class="nm" style="flex:1"><b>${esc(x.label)}${x.builtin ? "" : ' <span class="chip">مخصّص</span>'}${x.parent ? ` <span class="chip">فرعي من ${esc(NAVS.find((p) => p.id === x.parent)?.label || "")}</span>` : ""}</b>
+          <small dir="ltr" style="display:block;text-align:right">${esc(x.path)}${x.auto === "cats" ? " · + أقسام البرامج تلقائياً" : ""}</small>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${NAV_PLACES.map(([k, n]) => `<button class="chip ${x.places[k] ? "gold" : ""}" data-place="${k}" style="cursor:pointer">${x.places[k] ? "✓ " : ""}${n}</button>`).join("")}</div>
+        </div>
+        <div class="acts">
+          <button class="btn sm" data-up title="لفوك">↑</button><button class="btn sm" data-down title="لجوه">↓</button>
+          <button class="btn sm" data-hide>${x.hidden ? "إظهار" : "إخفاء"}</button>
+          <button class="btn sm" data-edit>${I.edit} تعديل</button>
+          ${x.builtin ? "" : `<button class="btn sm danger" data-del>${I.trash}</button>`}
+        </div>
+      </div>`).join("")}</div>`;
+  $("#navNew").onclick = () => editNav(null);
+  $("#navReset").onclick = async () => { if (!confirm("ترجع الأقسام للترتيب والأسماء الافتراضية؟ الأقسام المخصّصة راح تنحذف.")) return; try { NAVS = await api("/admin/nav/reset", { method: "POST" }); listNav(); toast("رجعت الافتراضي ✔"); } catch (er) { toast(er.message, true); } };
+  const list = $("#navList");
+  list.onclick = async (e) => {
+    const row = e.target.closest(".nav-row"); if (!row) return;
+    const x = NAVS.find((y) => y.id === row.dataset.id);
+    const pl = e.target.closest("[data-place]");
+    if (pl) { x.places[pl.dataset.place] = !x.places[pl.dataset.place]; return saveNav(); }
+    if (e.target.closest("[data-hide]")) { x.hidden = !x.hidden; return saveNav(); }
+    if (e.target.closest("[data-edit]")) return editNav(x);
+    if (e.target.closest("[data-del]")) { if (!confirm(`تحذف قسم «${x.label}»؟`)) return; NAVS = NAVS.filter((y) => y.id !== x.id && y.parent !== x.id); return saveNav(); }
+    const up = e.target.closest("[data-up]"), dn = e.target.closest("[data-down]");
+    if (up || dn) { moveNav(x.id, up ? -1 : 1); return saveNav(); }
+  };
+  // سحب وإفلات
+  let dragId = null;
+  list.addEventListener("dragstart", (e) => { const r = e.target.closest(".nav-row"); if (!r) return; dragId = r.dataset.id; r.style.opacity = ".4"; e.dataTransfer.effectAllowed = "move"; });
+  list.addEventListener("dragend", (e) => { const r = e.target.closest(".nav-row"); if (r) r.style.opacity = ""; });
+  list.addEventListener("dragover", (e) => { if (dragId) e.preventDefault(); });
+  list.addEventListener("drop", (e) => {
+    e.preventDefault(); const r = e.target.closest(".nav-row"); if (!r || !dragId || r.dataset.id === dragId) return;
+    const a = NAVS.find((y) => y.id === dragId), b = NAVS.find((y) => y.id === r.dataset.id);
+    if ((a.parent || "") !== (b.parent || "")) { toast("الترتيب بالسحب داخل نفس المستوى بس — غيّر «القسم الرئيسي» من التعديل", true); return; }
+    NAVS.splice(NAVS.indexOf(a), 1); NAVS.splice(NAVS.indexOf(b) + (e.offsetY > r.offsetHeight / 2 ? 1 : 0), 0, a);
+    dragId = null; saveNav();
+  });
+}
+function moveNav(id, dir) {
+  const x = NAVS.find((y) => y.id === id), sib = NAVS.filter((y) => (y.parent || "") === (x.parent || ""));
+  const i = sib.indexOf(x), j = i + dir; if (j < 0 || j >= sib.length) return;
+  const other = sib[j], ia = NAVS.indexOf(x), ib = NAVS.indexOf(other);
+  NAVS[ia] = other; NAVS[ib] = x;
+}
+async function saveNav() {
+  try { NAVS = await api("/admin/nav", { method: "PUT", body: { items: NAVS } }); listNav(); toast("انحفظ ✔ — يطلع بالموقع مباشرة"); }
+  catch (er) { toast(er.message, true); }
+}
+function editNav(x) {
+  const isNew = !x; x = x || { id: "", label: "", icon: "folder", path: "/", parent: "", places: { sidebar: true, mobile: false, header: false, footer: true }, hidden: false };
+  const tops = NAVS.filter((y) => !y.parent && y.id !== x.id);
+  const cats = [...new Set(APPS.flatMap(appCats))];
+  main.innerHTML = `<div class="topbar"><button class="btn sm ghost" id="back">→ رجوع</button><h1>${isNew ? "قسم جديد" : "تعديل: " + esc(x.label)}</h1></div>
+    <form class="sec glass" id="nf" style="display:flex;flex-direction:column;gap:14px">
+      <div class="field"><label>اسم القسم *</label><input class="input" name="label" maxlength="40" required value="${esc(x.label)}"></div>
+      <div class="field"><label>الرابط</label><input class="input" name="path" dir="ltr" value="${esc(x.path)}" ${x.builtin ? "readonly" : ""} placeholder="/category/الألعاب أو https://...">
+        <small class="sub">${x.builtin ? "رابط القسم الأساسي ثابت." : "رابط داخلي يبدي بـ / (مثل /category/اسم-التصنيف) أو رابط خارجي https:// يفتح بنافذة جديدة."}</small>
+        ${x.builtin ? "" : `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${cats.map((c) => `<button type="button" class="chip" data-cat="${esc(c)}" style="cursor:pointer">${esc(c)}</button>`).join("")}</div>`}</div>
+      <div class="field"><label>الأيقونة (اختار، أو اكتب إيموجي)</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap" id="icoPick">${NAV_ICONS.map((k) => `<button type="button" class="btn sm ${x.icon === k ? "gold" : ""}" data-ico="${k}" title="${k}" style="width:40px;padding:0;justify-content:center">${IB.icons[k] || k}</button>`).join("")}</div>
+        <input class="input" name="icon" value="${esc(x.icon)}" maxlength="40" style="margin-top:8px;max-width:200px"></div>
+      <div class="field"><label>القسم الرئيسي (اتركه فارغ إذا هو قسم رئيسي)</label>
+        <select class="input" name="parent"><option value="">— قسم رئيسي —</option>${tops.map((t) => `<option value="${esc(t.id)}" ${x.parent === t.id ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select></div>
+      <div class="field"><label>مكان الظهور</label><div style="display:flex;gap:14px;flex-wrap:wrap">${NAV_PLACES.map(([k, n]) => `<label class="switch sm"><input type="checkbox" name="pl_${k}" ${x.places[k] ? "checked" : ""}><i></i>${n}</label>`).join("")}</div></div>
+      <label class="switch sm"><input type="checkbox" name="hidden" ${x.hidden ? "checked" : ""}><i></i>مخفي</label>
+      <div><button class="btn gold" type="submit">${I.check} حفظ</button></div>
+    </form>`;
+  $("#back").onclick = listNav;
+  const f = $("#nf");
+  $("#icoPick").onclick = (e) => { const b = e.target.closest("[data-ico]"); if (!b) return; f.icon.value = b.dataset.ico; $$("#icoPick .gold").forEach((y) => y.classList.remove("gold")); b.classList.add("gold"); };
+  main.querySelectorAll("[data-cat]").forEach((b) => (b.onclick = () => { f.path.value = "/category/" + b.dataset.cat; if (!f.label.value) f.label.value = b.dataset.cat; }));
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    const y = { ...x, label: f.label.value.trim(), path: f.path.value.trim(), icon: f.icon.value.trim() || "folder", parent: f.parent.value, hidden: f.hidden.checked, places: Object.fromEntries(NAV_PLACES.map(([k]) => [k, f["pl_" + k].checked])) };
+    if (!/^\/(?!\/)/.test(y.path) && !/^https:\/\//i.test(y.path)) return toast("الرابط لازم يبدي بـ / أو https://", true);
+    if (isNew) { y.id = (y.label.replace(/\s+/g, "-") + "-" + Math.random().toString(36).slice(2, 6)).toLowerCase(); NAVS.push(y); }
+    else NAVS[NAVS.findIndex((z) => z.id === x.id)] = y;
+    saveNav();
+  };
+}
+
 function drawBackup() {
   main.innerHTML = `<div class="topbar"><h1>نسخة احتياطية</h1></div>
     <div class="sec glass"><h2>${I.download} تنزيل / إنشاء نسخة</h2><p class="sub" style="margin-bottom:14px">ملف JSON فيه كل التطبيقات والطلبات والتقييمات والإعدادات (الصور تبقى على الموقع).</p>

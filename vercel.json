@@ -3,30 +3,44 @@
   "cleanUrls": false,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://ibraprogram.netlify.app/api/:path*" },
-    { "source": "/app/:path*", "destination": "/index.html" },
-    { "source": "/news/:path*", "destination": "/index.html" },
-    { "source": "/news", "destination": "/index.html" },
-    { "source": "/requests", "destination": "/index.html" },
-    { "source": "/about", "destination": "/index.html" },
-    { "source": "/shortcuts/:path*", "destination": "/index.html" },
-    { "source": "/shortcuts", "destination": "/index.html" },
-    { "source": "/online", "destination": "/index.html" }
+    {
+      "source": "/api/:path*",
+      "destination": "https://ibraprogram.netlify.app/api/:path*"
+    },
+    {
+      "source": "/((?!api/|mini/|jamii/|ibra-cp-eb21ba34/).*)",
+      "destination": "/index.html"
+    }
   ],
   "headers": [
     {
       "source": "/ibra-cp-eb21ba34/:path*",
       "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "Cache-Control", "value": "no-store" }
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
       ]
     },
     {
       "source": "/:path*",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
       ]
     }
   ]
