@@ -29,7 +29,7 @@ function renderHome() {
   document.title = 'تطبيقات أونلاين — IBRA';
   view.innerHTML = `
   <section class="hero">
-    <h1>تطبيقات أونلاين <em>بلمسة وحدة</em></h1>
+    <h1>${window.IBX_EMBED ? '🧩 تطبيقات أونلاين' : 'تطبيقات أونلاين <em>بلمسة وحدة</em>'}</h1>
     <p>${TOOLS.length} تطبيق صغير يشتغل مباشرة بالمتصفح — آيفون، أندرويد وحاسبة. صورك وملفاتك ما تطلع من جهازك.</p>
     <div class="search">${icon('search')}<input id="q" placeholder="دوّر على تطبيق…" value="${esc(q)}" autocomplete="off"></div>
     <div class="chips" id="chips">${CATS.map(([v, l]) => `<button class="chip ${v === cat ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}</div>
@@ -101,10 +101,21 @@ function parentIsDark() {
   // لون كتابة الموقع: إذا فاتح فالثيم داكن
   try { const c = getComputedStyle(parent.document.body).color.match(/\d+(\.\d+)?/g).map(Number); return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) > 140; } catch { return false; }
 }
+// ننسخ ألوان وخطوط الموقع الأم حتى الصفحة تطلع بنفس التصميم
+const SITE_VARS = { '--red': '--gold', '--red-2': '--acc-hi', '--red-deep': '--acc-lo', '--text': '--text', '--muted': '--muted', '--border': '--line2', '--line': '--line2', '--card': '--panel', '--card-solid': '--panel2', '--input': '--input-bg', '--hover': '--sunken', '--shadow': '--shadow', '--r': '--r', '--site-glass': '--glass-grad', '--site-inset': '--glass-inset', '--site-font': '--font', '--site-dim': '--gold-dim' };
+function syncSite() {
+  try {
+    const cs = getComputedStyle(parent.document.documentElement), st = document.documentElement.style;
+    // لازم نفس color-scheme مال الموقع وإلا المتصفح يرسم خلفية صلبة للإطار
+    st.colorScheme = cs.colorScheme || 'normal';
+    for (const [mine, theirs] of Object.entries(SITE_VARS)) { const v = cs.getPropertyValue(theirs).trim(); if (v) st.setProperty(mine, v); else st.removeProperty(mine); }
+  } catch {}
+}
 function applyTheme() {
   const m = localStorage.getItem('ibx.theme') || 'light';
   const dark = window.IBX_EMBED ? parentIsDark() : m === 'dark' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  if (window.IBX_EMBED) syncSite();
   $('#themeBtn').innerHTML = icon(m === 'dark' ? 'moon' : m === 'auto' ? 'auto' : 'sun');
   $('#themeBtn').title = { light: 'فاتح', dark: 'داكن', auto: 'حسب الجهاز' }[m];
   document.querySelector('meta[name=theme-color]').content = dark ? '#09090b' : '#f5f5f7';

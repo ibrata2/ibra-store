@@ -148,3 +148,23 @@ html.embed .wrap{max-width:none;padding:0}
 html.embed .hero{padding-top:6px}
 html.embed{background:transparent}
 .drop b{color:var(--text)}
+
+/* ===== داخل موقع IBRA: نفس تصميم باقي صفحات الموقع ===== */
+html.embed body{font-family:var(--site-font,Cairo),Cairo,system-ui,sans-serif}
+html.embed .hero{padding:0 0 4px}
+html.embed .hero h1{font-size:clamp(1.35rem,3vw,1.7rem);display:flex;align-items:center;gap:8px}
+html.embed .hero h1 em{color:inherit}
+html.embed .hero p{background:var(--site-glass,var(--card));border:1px solid var(--border);border-radius:var(--r);padding:14px 18px;margin-top:14px;box-shadow:var(--shadow),var(--site-inset,none);color:var(--muted)}
+html.embed .search{height:46px;border-radius:999px;border:1px solid var(--border);background:var(--input);box-shadow:none;padding:0 16px}
+html.embed .search input{height:44px}
+html.embed .search svg{color:var(--red)}
+html.embed .chips{gap:10px;flex-wrap:wrap;overflow:visible}
+html.embed .chip{padding:9px 16px;font-weight:700;color:var(--muted);background:var(--card);border-color:var(--border);transition:.2s}
+html.embed .chip:hover{color:var(--text)}
+html.embed .chip.on{color:#fff;background:linear-gradient(135deg,var(--red-2),var(--red));border-color:transparent}
+html.embed .tcard,html.embed .panel{background:var(--site-glass,var(--card));border-color:var(--border);box-shadow:var(--shadow),var(--site-inset,none)}
+html.embed .tcard:hover{border-color:var(--red)}
+html.embed .tcard h3{font-size:1.02rem}
+html.embed .btn.primary{background:linear-gradient(135deg,var(--red-2),var(--red))}
+html.embed .result{background:var(--site-dim,rgba(230,0,18,.07))}
+html.embed .tool-head h2{font-size:1.45rem}
