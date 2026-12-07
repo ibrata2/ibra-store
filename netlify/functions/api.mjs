@@ -2,6 +2,7 @@
 // كل البيانات محفوظة داخل Netlify نفسه (بدون قاعدة بيانات خارجية)
 import { getStore } from "@netlify/blobs";
 import crypto from "node:crypto";
+import { SEED_SHORTCUTS } from "../lib/shortcuts-seed.mjs";
 
 export const config = { path: "/api/*" };
 
@@ -112,7 +113,18 @@ function normalizeNews(input, old = {}) {
   };
 }
 /* ---------- اختصارات الآيفون (Apple Shortcuts) ---------- */
-const loadSC = () => getJSON("data", "shortcuts", []);
+// الاختصارات الجاهزة تنضاف مرة وحدة؛ اللي ينحذف من اللوحة ما يرجع
+async function loadSC() {
+  const list = await getJSON("data", "shortcuts", []);
+  const seen = new Set(await getJSON("data", "scSeen", []));
+  const fresh = SEED_SHORTCUTS.filter((x) => !seen.has(x.id));
+  if (!fresh.length) return list;
+  const t = Date.now();
+  fresh.forEach((x, i) => { list.push({ ...normalizeSC({ ...x, published: true }, { id: x.id, createdAt: new Date(t - i * 1000).toISOString() }) }); seen.add(x.id); });
+  await setJSON("data", "shortcuts", list);
+  await setJSON("data", "scSeen", [...seen]);
+  return list;
+}
 const saveSC = (v) => setJSON("data", "shortcuts", v);
 const icloudId = (u) => (String(u || "").match(/icloud\.com\/shortcuts\/([0-9a-f]{32})/i) || [])[1] || "";
 function normalizeSC(input, old = {}) {
@@ -131,8 +143,11 @@ function normalizeSC(input, old = {}) {
     link,
     icloudId: icloudId(link),
     requires: clean(input.requires, 120),
+    run: clean(input.run, 600),
+    kind: input.kind === "automation" ? "automation" : "shortcut",
+    actions: (Array.isArray(input.actions) ? input.actions : []).slice(0, 40).map((x) => ({ a: clean(x?.a, 80), d: clean(x?.d, 300) })).filter((x) => x.a || x.d),
     keywords: (Array.isArray(input.keywords) ? input.keywords : String(input.keywords || "").split(/[,،]/)).map((k) => clean(k, 40)).filter(Boolean).slice(0, 20),
-    published: input.published !== false && !!icloudId(link),
+    published: input.published !== false && (!!icloudId(link) || (Array.isArray(input.actions) && input.actions.length > 0)),
     featured: !!input.featured,
     gets: old.gets || 0,
     createdAt: old.createdAt || now(),
@@ -455,6 +470,7 @@ export default async (req, context) => {
       const list = await loadSC();
       const x = list.find((y) => y.id === mm[1] && y.published);
       if (!x) return err("الاختصار غير موجود", 404);
+      if (!x.link) return err("هذا الاختصار يتسوّى يدوياً — شوف الخطوات بالصفحة");
       x.gets = (x.gets || 0) + 1;
       await saveSC(list);
       return json({ link: x.link, gets: x.gets });
@@ -791,7 +807,7 @@ export default async (req, context) => {
       }
       if (path === "/admin/shortcuts" && m === "POST") {
         if (!clean(body.name)) return err("اكتب اسم الاختصار");
-        if (!icloudId(body.link)) return err("حط رابط iCloud للاختصار");
+        if (!icloudId(body.link) && !(Array.isArray(body.actions) && body.actions.length)) return err("حط رابط iCloud للاختصار أو خطوات صنعه");
         const list = await loadSC();
         const x = normalizeSC(body);
         while (list.some((y) => y.slug === x.slug)) x.slug += "-" + uid(3).toLowerCase();

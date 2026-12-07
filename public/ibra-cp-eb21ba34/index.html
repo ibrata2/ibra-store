@@ -945,7 +945,7 @@ function listShortcuts() {
     <div id="scl">${SCS.length ? SCS.map((x) => `
       <div class="row-app glass">
         ${scTileA(x)}
-        <div class="nm" style="flex:1"><b>${esc(x.name)}</b><small>${esc(x.category || "")} · ${fmtNum(x.gets || 0)} تحميل</small></div>
+        <div class="nm" style="flex:1"><b>${esc(x.name)}</b><small>${esc(x.category || "")} · ${x.link ? fmtNum(x.gets || 0) + " تحميل" : "بدون رابط iCloud (خطوات فقط)"}</small></div>
         <div class="acts">
           ${x.featured ? '<span class="chip gold">مميز</span>' : ""}${x.published ? "" : '<span class="chip pill-off">مخفي</span>'}
           <a class="btn sm" href="/shortcuts/${encodeURIComponent(x.slug)}" target="_blank">${I.eye}</a>
@@ -966,7 +966,7 @@ function editShortcut(sc) {
   main.innerHTML = `
     <div class="topbar"><button class="btn sm ghost" id="back">→ رجوع</button><h1>${isNew ? "اختصار جديد" : "تعديل الاختصار"}</h1></div>
     <div class="sec glass"><div class="ed-grid">
-      <div class="field full"><label>رابط iCloud للاختصار *</label>
+      <div class="field full"><label>رابط iCloud للاختصار (يخلي الزر يضيفه بلمسة)</label>
         <div style="display:flex;gap:8px"><input class="input" id="s_link" dir="ltr" placeholder="https://www.icloud.com/shortcuts/..." value="${esc(x.link || "")}" style="flex:1"><button class="btn" id="sFetch">${I.cloud} جلب المعلومات</button></div>
         <div class="hint">من الآيفون: الاختصارات ← اضغط مطولاً على الاختصار ← مشاركة ← نسخ رابط iCloud</div></div>
       <div class="field"><label>اسم الاختصار *</label><input class="input" id="s_name" value="${esc(x.name || "")}"></div>
@@ -974,6 +974,9 @@ function editShortcut(sc) {
       <div class="field full"><label>وصف قصير (يظهر على البطاقة)</label><input class="input" id="s_tagline" value="${esc(x.tagline || "")}" placeholder="مثلاً: نزّل أي فيديو من تيك توك بدون علامة"></div>
       <div class="field full"><label>الشرح الكامل</label><textarea class="input" id="s_description" style="min-height:120px">${esc(x.description || "")}</textarea></div>
       <div class="field full"><label>طريقة الاستخدام (كل خطوة بسطر)</label><textarea class="input" id="s_steps" style="min-height:100px" placeholder="انسخ رابط الفيديو&#10;شغّل الاختصار&#10;الفيديو ينحفظ بالصور">${esc(x.steps || "")}</textarea></div>
+      <div class="field full"><label>خطوات الصنع (إذا ما عندك رابط iCloud) — كل سطر: اسم الإجراء | الشرح</label><textarea class="input" id="s_actions" dir="auto" style="min-height:140px" placeholder="Ask for Input | اكتب الرقم&#10;Open URLs | افتح الرابط">${esc((x.actions || []).map((y) => (y.a || "") + " | " + (y.d || "")).join("\n"))}</textarea></div>
+      <div class="field full"><label>طريقة التشغيل (اختياري)</label><input class="input" id="s_run" value="${esc(x.run || "")}" placeholder="مثلاً: حطه على زر الأكشن"></div>
+      <div class="field"><label>النوع</label><select class="input" id="s_kind"><option value="shortcut">اختصار</option><option value="automation" ${x.kind === "automation" ? "selected" : ""}>أتمتة تلقائية</option></select></div>
       <div class="field"><label>يحتاج (اختياري)</label><input class="input" id="s_requires" value="${esc(x.requires || "")}" placeholder="مثلاً: iOS 17 أو أحدث، تطبيق واتساب"></div>
       <div class="field"><label>كلمات مفتاحية (بفاصلة)</label><input class="input" id="s_keywords" value="${esc((x.keywords || []).join("، "))}"></div>
       <div class="field"><label>اللون</label><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center" id="sColors">${SC_COLORS.map((c) => `<button type="button" data-c="${c}" style="width:30px;height:30px;border-radius:50%;border:2px solid var(--line2);background:${c};cursor:pointer"></button>`).join("")}<input type="color" id="s_color" value="${esc(x.color || "#e60012")}" style="width:38px;height:32px;border:0;background:none"></div></div>
@@ -1011,11 +1014,12 @@ function editShortcut(sc) {
   };
   $("#sFetch").onclick = fetchMeta;
   $("#s_link").addEventListener("paste", () => setTimeout(() => { if (isNew && /icloud\.com\/shortcuts\//.test($("#s_link").value)) fetchMeta(); }, 50));
-  const body = () => ({ ...x, link: $("#s_link").value.trim(), name: $("#s_name").value.trim(), category: $("#s_category").value.trim(), tagline: $("#s_tagline").value.trim(), description: $("#s_description").value.trim(), steps: $("#s_steps").value.trim(), requires: $("#s_requires").value.trim(), keywords: $("#s_keywords").value, color: $("#s_color").value, emoji: $("#s_emoji").value.trim(), icon: x.icon || "", published: $("#s_published").checked, featured: $("#s_featured").checked });
+  const body = () => ({ ...x, link: $("#s_link").value.trim(), name: $("#s_name").value.trim(), category: $("#s_category").value.trim(), tagline: $("#s_tagline").value.trim(), description: $("#s_description").value.trim(), steps: $("#s_steps").value.trim(), requires: $("#s_requires").value.trim(), keywords: $("#s_keywords").value, color: $("#s_color").value, emoji: $("#s_emoji").value.trim(), icon: x.icon || "", run: $("#s_run").value.trim(), kind: $("#s_kind").value, actions: $("#s_actions").value.split(/\n+/).map((l) => { const [a, ...d] = l.split("|"); return { a: (a || "").trim(), d: d.join("|").trim() }; }).filter((y) => y.a || y.d), published: $("#s_published").checked, featured: $("#s_featured").checked });
   $("#sSave").onclick = async () => {
     const b = body();
     if (!b.name) return toast("اكتب اسم الاختصار", true);
-    if (!/icloud\.com\/shortcuts\/[0-9a-f]{32}/i.test(b.link)) return toast("حط رابط iCloud صحيح للاختصار", true);
+    if (b.link && !/icloud\.com\/shortcuts\/[0-9a-f]{32}/i.test(b.link)) return toast("رابط iCloud مو صحيح", true);
+    if (!b.link && !b.actions.length) return toast("حط رابط iCloud أو خطوات الصنع", true);
     $("#sSave").disabled = true;
     try { const saved = await api(isNew ? "/admin/shortcuts" : "/admin/shortcuts/" + x.id, { method: isNew ? "POST" : "PUT", body: b }); const i = SCS.findIndex((y) => y.id === saved.id); if (i >= 0) SCS[i] = saved; else SCS.unshift(saved); toast("انحفظ ✔"); listShortcuts(); } catch (er) { toast(er.message, true); $("#sSave").disabled = false; }
   };
