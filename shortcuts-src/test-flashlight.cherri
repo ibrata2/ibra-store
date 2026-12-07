@@ -2,4 +2,6 @@
 #define color gray
 #define glyph lightbulb
 
+#include 'actions/device'
+
 toggleFlashlight()
