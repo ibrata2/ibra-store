@@ -571,8 +571,9 @@ async function route() {
   if (nav !== "home") homeDraw = null;
   try {
     if (p.startsWith("/app/")) return await renderApp(p.slice(5));
+    if (p === "/shortcuts/manual") { scTab = "manual"; scCat = "all"; return await renderShortcuts(); }
     if (p.startsWith("/shortcuts/")) return await renderShortcut(p.slice(11));
-    if (p.startsWith("/shortcuts")) return await renderShortcuts();
+    if (p.startsWith("/shortcuts")) { scTab = "ready"; return await renderShortcuts(); }
     if (p.startsWith("/news/")) return await renderArticle(p.slice(6));
     if (p.startsWith("/news")) return await renderNews();
     if (p.startsWith("/requests")) return await renderRequests();
@@ -1192,7 +1193,7 @@ function openAuth(done) {
 /* ---------- عن المطور ---------- */
 
 /* ---------- اختصارات الآيفون ---------- */
-let SCS = null, scCat = "all", scQ = "";
+let SCS = null, scCat = "all", scQ = "", scTab = "ready";
 const SC_ORDER = ["واتساب والتواصل", "التحميل والإنترنت", "الصور", "الفيديو والصوت", "البطارية والجهاز", "الإنتاجية والنصوص", "الحياة اليومية", "السيارة والسفر", "الصحة والراحة", "الأمان والطوارئ", "الذكاء الاصطناعي"];
 const SC_EMOJI = { "واتساب والتواصل": "💬", "التحميل والإنترنت": "🌐", "الصور": "🖼️", "الفيديو والصوت": "🎬", "البطارية والجهاز": "🔋", "الإنتاجية والنصوص": "📝", "الحياة اليومية": "☀️", "السيارة والسفر": "🚗", "الصحة والراحة": "💚", "الأمان والطوارئ": "🆘", "الذكاء الاصطناعي": "🤖" };
 const loadSC = async () => { if (!SCS) SCS = await api("/shortcuts"); return SCS; };
@@ -1203,18 +1204,27 @@ const scTile = (x, i = 0, big = false) => `
     <div class="sc-top"><span class="sc-ic">${scIcon(x)}</span><span class="sc-get">${I.play}</span></div>
     <div><b>${esc(x.name)}</b>${x.tagline ? `<small>${esc(x.tagline)}</small>` : ""}</div>
   </div>`;
+const scAuthor = (x) => x.author ? (x.authorUrl ? `<a href="${esc(x.authorUrl)}" target="_blank" rel="noopener">${esc(x.author)}</a>` : esc(x.author)) : "";
+const cats0 = (L) => [...new Set(L.map((x) => x.category).filter(Boolean))];
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 async function renderShortcuts() {
   view.onclick = null;
   setMeta(`اختصارات الآيفون | ${S.siteName}`, "اختصارات جاهزة للآيفون (Apple Shortcuts) — تحميل فيديوهات، واتساب، صور، وأدوات يومية بلمسة وحدة.");
   view.innerHTML = '<div class="spinner"></div>';
-  const list = await loadSC().catch(() => []);
+  const all = await loadSC().catch(() => []);
+  const readyN = all.filter((x) => x.link).length, manualN = all.length - readyN;
+  const list = all.filter((x) => (scTab === "manual" ? !x.link : !!x.link));
+  if (!cats0(list).includes(scCat)) scCat = "all";
   const cats = [...new Set(list.map((x) => x.category).filter(Boolean))].sort((a, b) => (SC_ORDER.indexOf(a) + 99) % 99 - (SC_ORDER.indexOf(b) + 99) % 99);
   view.innerHTML = `
   <section class="section" style="padding-top:18px">
-    <div class="sec-head"><h2>⚡ اختصارات الآيفون</h2><span class="sub">${list.length} اختصار</span></div>
-    <div class="sc-intro glass"><div><b>اختصارات جاهزة لتطبيق «الاختصارات» بالآيفون</b><div class="sub" style="font-size:.88rem">اضغط على أي اختصار: يا تضيفه بلمسة، يا تسوّيه بنفسك بدقيقة بالخطوات المكتوبة — وتشغّله من الشاشة الرئيسية أو زر الأكشن أو سيري.</div></div>
+    <div class="sec-head"><h2>⚡ اختصارات الآيفون</h2><span class="sub">${all.length} اختصار</span></div>
+    <div class="filters" style="margin-bottom:12px">
+      <a href="/shortcuts" data-link class="${scTab === "ready" ? "on" : ""}" style="text-decoration:none">✅ جاهزة للتثبيت <small>${readyN}</small></a>
+      <a href="/shortcuts/manual" data-link class="${scTab === "manual" ? "on" : ""}" style="text-decoration:none">🛠️ اختصارات يدوية <small>${manualN}</small></a>
+    </div>
+    <div class="sc-intro glass"><div><b>اختصارات جاهزة لتطبيق «الاختصارات» بالآيفون</b><div class="sub" style="font-size:.88rem">${scTab === "manual" ? "اختصارات تسوّيها بنفسك بدقيقة — كل إجراء مكتوب بالترتيب." : "اختصارات موقّعة من مطوريها — اضغط «احصل على الاختصار» من الآيفون، ينفتح تطبيق الاختصارات ← «إضافة اختصار»."}</div></div>
     <a class="btn" href="/mini/">🧩 تطبيقات أونلاين</a></div>
     <div class="navsearch" style="display:flex;max-width:none;margin-bottom:12px"><span class="ns-ic">${I.search}</span><input id="scq" placeholder="دوّر على اختصار…" value="${esc(scQ)}" autocomplete="off"></div>
     ${cats.length > 1 ? `<div class="filters" id="scf"><button data-c="all" class="${scCat === "all" ? "on" : ""}">${I.grid} الكل</button>${cats.map((c) => `<button data-c="${esc(c)}" class="${scCat === c ? "on" : ""}">${SC_EMOJI[c] || ""} ${esc(c)}</button>`).join("")}</div>` : ""}
@@ -1243,15 +1253,17 @@ async function renderShortcut(slug) {
   setMeta(`${x.name} — اختصار آيفون | ${S.siteName}`, x.tagline || x.description?.slice(0, 160) || "اختصار جاهز للآيفون", (x.keywords || []).join(", "));
   const url = location.origin + "/shortcuts/" + encodeURIComponent(x.slug);
   const steps = (x.steps || "").split(/\n+/).map((t) => t.replace(/^\s*[\d٠-٩]+[.)-]\s*/, "").trim()).filter(Boolean);
-  const more = [...list.filter((y) => y.id !== x.id && y.category === x.category), ...list.filter((y) => y.id !== x.id && y.category !== x.category)].slice(0, 8);
+  const same = list.filter((y) => !!y.link === !!x.link);
+  const more = [...same.filter((y) => y.id !== x.id && y.category === x.category), ...same.filter((y) => y.id !== x.id && y.category !== x.category)].slice(0, 8);
   view.innerHTML = `
   <section class="section" style="padding-top:18px">
-    <a class="backlink" href="/shortcuts" data-link>→ كل الاختصارات</a>
+    <a class="backlink" href="${x.link ? "/shortcuts" : "/shortcuts/manual"}" data-link>→ ${x.link ? "كل الاختصارات" : "الاختصارات اليدوية"}</a>
     <div class="sc-hero">
       ${scTile(x, 0, true)}
       <div class="sc-info">
         <h1>${esc(x.name)}</h1>
         ${x.tagline ? `<p>${esc(x.tagline)}</p>` : ""}
+        ${x.author ? `<p class="sub" style="margin:-6px 0 12px;font-size:.88rem">👨‍💻 المطوّر: ${scAuthor(x)}${x.original ? ` · الاسم الأصلي: <span dir="ltr">${esc(x.original)}</span>` : ""}</p>` : ""}
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
           ${x.link ? `<button class="btn gold" id="scGet">${I.download} احصل على الاختصار</button>` : `<button class="btn gold" id="scHow">🛠️ طريقة الصنع</button>`}
           <button class="btn" id="scShare">${I.share} مشاركة</button>
@@ -1270,7 +1282,7 @@ async function renderShortcut(slug) {
     </div>` : ""}
     ${x.link ? `<div class="glass" style="padding:18px 20px;margin-bottom:14px">
       <h3 style="margin:0 0 10px">شلون أضيفه؟</h3>
-      <ol class="sc-steps"><li>افتح هاي الصفحة من الآيفون (سفاري أفضل).</li><li>اضغط «احصل على الاختصار» — ينفتح تطبيق الاختصارات.</li><li>اضغط «إضافة اختصار» وخلص. إذا ما عندك تطبيق الاختصارات نزّله من App Store.</li></ol>
+      ${x.author ? `<p class="sub" style="margin:0 0 10px;font-size:.85rem">الاختصار من عمل ${scAuthor(x)}، وكل الحقوق إله. الرابط يفتح نسخة المطوّر الأصلية من iCloud.</p>` : ""}<ol class="sc-steps"><li>افتح هاي الصفحة من الآيفون (سفاري أفضل).</li><li>اضغط «احصل على الاختصار» — ينفتح تطبيق الاختصارات.</li><li>اضغط «إضافة اختصار» وخلص. إذا ما عندك تطبيق الاختصارات نزّله من App Store.</li></ol>
       ${isIOS() ? "" : `<div class="sc-qr" style="margin-top:14px"><canvas id="scQR" width="280" height="280"></canvas><div class="sub">إنت فاتح من حاسبة أو أندرويد — امسح الكود بكاميرا الآيفون حتى تفتح الاختصار هناك.</div></div>`}
     </div>` : ""}
     ${more.length ? `<div class="sec-head" style="margin-top:22px"><h2>اختصارات ثانية</h2></div><div class="sc-grid">${more.map((y, i) => scTile(y, i)).join("")}</div>` : ""}

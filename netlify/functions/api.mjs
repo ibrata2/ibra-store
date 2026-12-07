@@ -3,6 +3,7 @@
 import { getStore } from "@netlify/blobs";
 import crypto from "node:crypto";
 import { SEED_SHORTCUTS, REMOVED_SEEDS } from "../lib/shortcuts-seed.mjs";
+import { SIGNED_SHORTCUTS } from "../lib/shortcuts-signed.mjs";
 
 export const config = { path: "/api/*" };
 
@@ -117,7 +118,7 @@ function normalizeNews(input, old = {}) {
 async function loadSC() {
   const list = await getJSON("data", "shortcuts", []);
   const seen = new Set(await getJSON("data", "scSeen", []));
-  const fresh = SEED_SHORTCUTS.filter((x) => !seen.has(x.id));
+  const fresh = [...SIGNED_SHORTCUTS, ...SEED_SHORTCUTS].filter((x) => !seen.has(x.id));
   const rm = REMOVED_SEEDS.filter((id) => !seen.has("rm:" + id));
   if (!fresh.length && !rm.length) return list;
   if (rm.length) { for (const id of rm) { const i = list.findIndex((x) => x.id === id); if (i >= 0) list.splice(i, 1); seen.add("rm:" + id); seen.add(id); } }
@@ -145,6 +146,9 @@ function normalizeSC(input, old = {}) {
     link,
     icloudId: icloudId(link),
     requires: clean(input.requires, 120),
+    author: clean(input.author, 120),
+    authorUrl: /^https?:\/\//.test(input.authorUrl || "") ? clean(input.authorUrl, 400) : "",
+    original: clean(input.original, 120),
     run: clean(input.run, 600),
     kind: input.kind === "automation" ? "automation" : "shortcut",
     actions: (Array.isArray(input.actions) ? input.actions : []).slice(0, 40).map((x) => ({ a: clean(x?.a, 80), d: clean(x?.d, 300) })).filter((x) => x.a || x.d),
@@ -175,6 +179,31 @@ async function icloudMeta(link) {
     } catch {}
   }
   return { name, color, icon, link: `https://www.icloud.com/shortcuts/${id}`, icloudId: id };
+}
+/* ---------- إعدادات صفحة التطبيقات الأونلاين ---------- */
+const loadMini = () => getJSON("data", "miniCfg", { items: {}, custom: [] });
+function normalizeMini(b) {
+  const items = {};
+  for (const [id, v] of Object.entries(b.items || {}).slice(0, 200)) {
+    if (!/^[a-z0-9-]{1,40}$/.test(id)) continue;
+    const o = {};
+    if (v.hidden) o.hidden = true;
+    if (clean(v.name, 60)) o.name = clean(v.name, 60);
+    if (clean(v.d, 200)) o.d = clean(v.d, 200);
+    if (clean(v.e, 8)) o.e = clean(v.e, 8);
+    if (/^#[0-9a-f]{6}$/i.test(v.c || "")) o.c = v.c;
+    if (clean(v.cat, 20)) o.cat = clean(v.cat, 20);
+    if (Number.isFinite(+v.order)) o.order = +v.order;
+    items[id] = o;
+  }
+  const custom = (Array.isArray(b.custom) ? b.custom : []).slice(0, 100).map((c) => ({
+    id: /^x-[a-z0-9]{4,20}$/.test(c.id || "") ? c.id : "x-" + uid(8).toLowerCase(),
+    name: clean(c.name, 60), d: clean(c.d, 200), e: clean(c.e, 8) || "🔗",
+    c: /^#[0-9a-f]{6}$/i.test(c.c || "") ? c.c : "#e60012", cat: clean(c.cat, 20) || "life",
+    url: /^(https?:\/\/|\/)/.test(c.url || "") ? clean(c.url, 500) : "",
+    hidden: !!c.hidden, order: Number.isFinite(+c.order) ? +c.order : undefined,
+  })).filter((c) => c.name && c.url);
+  return { items, custom, updatedAt: now() };
 }
 const publicNews = (n) => { const { ...r } = n; return r; };
 const bagdadDay = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10); // تاريخ بغداد
@@ -462,6 +491,7 @@ export default async (req, context) => {
 
     let mm;
 
+    if (path === "/mini-config" && m === "GET") return json(await loadMini());
     /* ===== اختصارات الآيفون ===== */
     if (path === "/shortcuts" && m === "GET") {
       const list = (await loadSC()).filter((x) => x.published);
@@ -802,6 +832,8 @@ export default async (req, context) => {
         }
       }
 
+      if (path === "/admin/mini-config" && m === "GET") return json(await loadMini());
+      if (path === "/admin/mini-config" && m === "PUT") { const v = normalizeMini(body); await setJSON("data", "miniCfg", v); return json(v); }
       /* ===== إدارة اختصارات الآيفون ===== */
       if (path === "/admin/shortcuts" && m === "GET") return json(await loadSC());
       if (path === "/admin/shortcuts/icloud" && m === "POST") {
@@ -834,6 +866,14 @@ export default async (req, context) => {
         }
         await saveSC(list);
         return json({ results: out });
+      }
+      // يجيب أيقونات الاختصارات من iCloud على دفعات (كل طلب 6)
+      if (path === "/admin/shortcuts/icons" && m === "POST") {
+        const list = await loadSC();
+        const todo = list.filter((x) => x.icloudId && !x.icon && !x.iconTried).slice(0, 6);
+        await Promise.all(todo.map(async (x) => { x.iconTried = true; try { const r = await icloudMeta(x.link); if (r.icon) x.icon = r.icon; } catch {} }));
+        await saveSC(list);
+        return json({ done: todo.length, left: list.filter((x) => x.icloudId && !x.icon && !x.iconTried).length });
       }
       if (path === "/admin/shortcuts" && m === "POST") {
         if (!clean(body.name)) return err("اكتب اسم الاختصار");
@@ -1197,7 +1237,7 @@ export default async (req, context) => {
       }
 
       if (path === "/admin/backup" && m === "GET") {
-        const data = { apps: await loadApps(), requests: await loadReqs(), reports: await loadReports(), raters: await loadRaters(), stats: await loadStats(), news: await loadNews(), newsAuto: await loadNA(), shortcuts: await loadSC(), settings: await loadSettings(), at: now() };
+        const data = { apps: await loadApps(), requests: await loadReqs(), reports: await loadReports(), raters: await loadRaters(), stats: await loadStats(), news: await loadNews(), newsAuto: await loadNA(), shortcuts: await loadSC(), miniCfg: await loadMini(), settings: await loadSettings(), at: now() };
         // ?save=1 يحفظ نسخة داخل الموقع (آخر 10 نسخ)
         if (url.searchParams.get("save") === "1") {
           const id = bagdadDay() + "-" + uid(4);
@@ -1226,6 +1266,7 @@ export default async (req, context) => {
         if (body.stats && typeof body.stats === "object") await saveStats(body.stats);
         if (Array.isArray(body.news)) await saveNews(body.news);
         if (Array.isArray(body.shortcuts)) await saveSC(body.shortcuts);
+        if (body.miniCfg && typeof body.miniCfg === "object") await setJSON("data", "miniCfg", normalizeMini(body.miniCfg));
         if (body.newsAuto && typeof body.newsAuto === "object") await saveNA(normalizeNA(body.newsAuto, {}));
         if (body.settings) await setJSON("data", "settings", body.settings);
         return json({ ok: true });

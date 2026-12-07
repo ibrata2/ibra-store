@@ -1,42 +1,28 @@
 import { $, h, esc, icon, toast } from './kit.js';
 
-const CATS = [
-  ['all', 'الكل'], ['img', 'الصور'], ['av', 'الصوت والفيديو'], ['qr', 'الباركود'], ['text', 'النصوص والأرقام'], ['life', 'الحياة اليومية'], ['off', 'بدون نت'],
-];
-
-// كل تطبيق: الملف بمجلد js/tools
-export const TOOLS = [
-  { id: 'logo-stamp', name: 'ختم اللوغو', e: '🏷️', c: '#e60012', cat: 'img', off: 1, d: 'حط لوغو أو اسمك على مجموعة صور مرة وحدة' },
-  { id: 'sticker', name: 'صانع الستيكر', e: '✂️', c: '#ff6a00', cat: 'img', off: 0, d: 'يشيل خلفية الصورة ويسويها ستيكر بإطار أبيض' },
-  { id: 'hide-info', name: 'تمويه المعلومات', e: '🫥', c: '#5b5bd6', cat: 'img', off: 1, d: 'ظلّل على رقم أو وجه بالصورة حتى يتمَوّه' },
-  { id: 'sharpen', name: 'توضيح الصور', e: '🔍', c: '#0091ff', cat: 'img', off: 1, d: 'كبّر الصورة ووضّح تفاصيلها' },
-  { id: 'beauty', name: 'تنعيم البشرة', e: '✨', c: '#e5489a', cat: 'img', off: 1, d: 'تنعيم البشرة وتفتيح خفيف وتصحيح الألوان' },
-  { id: 'mockup', name: 'إطار الموبايل', e: '📱', c: '#30a46c', cat: 'img', off: 1, d: 'ركّب لقطة الشاشة داخل إطار موبايل أنيق' },
-  { id: 'compress', name: 'ضغط وتحويل الصور', e: '🗜️', c: '#8e4ec6', cat: 'img', off: 1, d: 'صغّر الحجم، غيّر الأبعاد، وحوّل HEIC إلى JPG' },
-  { id: 'photo-place', name: 'مكان الصورة', e: '📍', c: '#12a594', cat: 'img', off: 1, d: 'يطلع وين انلكطت الصورة ويفتحها بالخريطة' },
-  { id: 'ocr', name: 'استخراج النص', e: '🔤', c: '#d6409f', cat: 'text', off: 0, d: 'يقرا الكتابة من الصورة (عربي وإنكليزي)' },
-  { id: 'vid2audio', name: 'فيديو إلى صوت', e: '🎧', c: '#e54d2e', cat: 'av', off: 1, d: 'طلّع الصوت من أي فيديو بصيغة MP3' },
-  { id: 'ringtone', name: 'صانع النغمات', e: '🔔', c: '#f76b15', cat: 'av', off: 1, d: 'قص أحلى 30 ثانية من أغنية وسويها نغمة' },
-  { id: 'qr-maker', name: 'صانع الباركود', e: '🔳', c: '#141416', cat: 'qr', off: 1, d: 'باركود لرابط، واي فاي، واتساب، أو رقم' },
-  { id: 'qr-scan', name: 'قارئ الباركود', e: '📷', c: '#3e63dd', cat: 'qr', off: 1, d: 'اقرا أي باركود من الكاميرا أو من صورة' },
-  { id: 'pay-qr', name: 'باركود الدفع', e: '💳', c: '#0d7a4f', cat: 'qr', off: 1, d: 'باركود زين كاش أو كي كارد مالتك بلمسة وحدة' },
-  { id: 'amount-words', name: 'المبلغ كتابةً', e: '🧾', c: '#ad7f00', cat: 'text', off: 1, d: 'يكتب المبلغ بالحروف للوصولات والفواتير' },
-  { id: 'clip-notes', name: 'حافظة النصوص', e: '📋', c: '#6e56cf', cat: 'text', off: 1, d: 'احفظ لحد 100 نص تنسخه وارجعله بأي وقت' },
-  { id: 'led', name: 'لوحة LED', e: '🔆', c: '#ff2d55', cat: 'life', off: 1, d: 'كتابة متحركة تملي الشاشة، للاستقبال والتشجيع' },
-  { id: 'what-eat', name: 'شنو ناكل اليوم؟', e: '🍲', c: '#c2410c', cat: 'life', off: 1, d: 'دوّر العجلة وهي تختارلك أكلة عراقية' },
-  { id: 'expenses', name: 'دفتر المصاريف', e: '💸', c: '#16a34a', cat: 'life', off: 1, d: 'سجّل مصروفك بلمستين وشوف مجموع الشهر' },
-  { id: 'tasbih', name: 'المسبحة', e: '📿', c: '#0f766e', cat: 'life', off: 1, d: 'عدّاد تسبيح مع أذكار واهتزاز' },
-  { id: 'date-conv', name: 'التاريخ والعمر', e: '📅', c: '#2563eb', cat: 'life', off: 1, d: 'حوّل ميلادي ↔ هجري واحسب عمرك بالضبط' },
-];
+import { CATS, TOOLS as BUILTIN } from './tools-list.js';
+export let TOOLS = BUILTIN.slice();
 
 let cat = 'all', q = '';
+
+/* إعدادات لوحة الإدارة: إخفاء، تعديل الأسماء والترتيب، وتطبيقات مضافة */
+async function loadConfig() {
+  let cfg = null;
+  try { const r = await Promise.race([fetch('/api/mini-config', { cache: 'no-store' }), new Promise((_, no) => setTimeout(no, 4000))]); if (r.ok) { cfg = await r.json(); localStorage.setItem('ibx.cfg', JSON.stringify(cfg)); } } catch {}
+  if (!cfg) { try { cfg = JSON.parse(localStorage.getItem('ibx.cfg') || 'null'); } catch {} }
+  if (!cfg) return;
+  const ov = cfg.items || {};
+  const list = BUILTIN.map((t, i) => ({ ...t, ...(ov[t.id] || {}), id: t.id, _o: ov[t.id]?.order ?? i }));
+  (cfg.custom || []).forEach((c, i) => list.push({ ...c, custom: 1, off: 0, _o: c.order ?? 1000 + i }));
+  TOOLS = list.filter((t) => !t.hidden).sort((a, b) => a._o - b._o);
+}
 const view = $('#view');
 
 function card(t, i) {
   return `<button class="tcard" style="--c:${t.c};animation-delay:${Math.min(i, 14) * 30}ms" data-id="${t.id}">
     <span class="ti">${t.e}</span>
     <span><h3>${esc(t.name)}</h3><p>${esc(t.d)}</p>
-    <span class="tags">${t.off ? '<span class="tag off">بدون نت</span>' : '<span class="tag">يحتاج نت</span>'}</span></span></button>`;
+    <span class="tags">${t.custom ? '<span class="tag">رابط</span>' : t.off ? '<span class="tag off">بدون نت</span>' : '<span class="tag">يحتاج نت</span>'}</span></span></button>`;
 }
 
 function renderHome() {
@@ -62,7 +48,7 @@ function renderHome() {
   draw();
   $('#q').oninput = (e) => { q = e.target.value; draw(); };
   $('#chips').onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; cat = b.dataset.v; $('#chips .on').classList.remove('on'); b.classList.add('on'); draw(); };
-  $('#grid').onclick = (e) => { const b = e.target.closest('.tcard'); if (b) location.hash = '#/' + b.dataset.id; };
+  $('#grid').onclick = (e) => { const b = e.target.closest('.tcard'); if (!b) return; const t = TOOLS.find((x) => x.id === b.dataset.id); if (t?.custom && t.url) { if (/^https?:/i.test(t.url) && !t.url.startsWith(location.origin)) window.open(t.url, '_blank', 'noopener'); else location.href = t.url; return; } location.hash = '#/' + b.dataset.id; };
   setupInstall();
 }
 
@@ -136,4 +122,4 @@ function setupInstall() {
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
-route();
+loadConfig().finally(route);
