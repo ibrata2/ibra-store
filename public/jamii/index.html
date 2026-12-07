@@ -14,8 +14,36 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/doc.css">
+<style>
+/* شريط IBRA العلوي — للوصول لباقي خدمات الموقع، يطابق ثيم jamii */
+#ibraTopbar{position:fixed;top:0;inset-inline:0;height:48px;z-index:70;display:flex;align-items:center;gap:12px;padding:0 12px;background:var(--card-solid,#fff);border-bottom:1px solid var(--line,#e4e4e7);box-shadow:0 1px 10px rgba(0,0,0,.06);direction:rtl}
+#ibraTopbar .it-brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--text,#141416);flex:none}
+#ibraTopbar .it-brand img{width:30px;height:30px;border-radius:50%;display:block}
+#ibraTopbar .it-brand b{font-family:Cairo,sans-serif;font-weight:800;font-size:.95rem;white-space:nowrap}
+#ibraTopbar .it-nav{display:flex;align-items:center;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
+#ibraTopbar .it-nav::-webkit-scrollbar{display:none}
+#ibraTopbar .it-nav a{white-space:nowrap;text-decoration:none;color:var(--text,#141416);font-family:Cairo,sans-serif;font-size:.85rem;font-weight:600;padding:6px 11px;border-radius:9px;opacity:.82;transition:.15s}
+#ibraTopbar .it-nav a:hover{background:var(--accent,#e60012);color:#fff;opacity:1}
+body{overflow:hidden}
+.shell{height:calc(100% - 48px)!important;margin-top:48px}
+.bg-orbs{top:48px!important}
+@media(max-width:560px){#ibraTopbar .it-brand b{display:none}}
+</style>
 </head>
 <body>
+<div id="ibraTopbar">
+  <a class="it-brand" href="/" title="IBRA PROGRAM — الموقع الرئيسي">
+    <img src="/logo.png" alt="IBRA PROGRAM" width="30" height="30">
+    <b>IBRA PROGRAM</b>
+  </a>
+  <nav class="it-nav">
+    <a href="/">الرئيسية</a>
+    <a href="/online">تطبيقات أونلاين</a>
+    <a href="/news">الأخبار التقنية</a>
+    <a href="/requests">طلبات التطبيقات</a>
+    <a href="/about">عن المطور</a>
+  </nav>
+</div>
 <div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
 
 <div class="shell">
