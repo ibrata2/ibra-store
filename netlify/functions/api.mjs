@@ -193,12 +193,14 @@ function normalizeMini(b) {
     if (clean(v.e, 8)) o.e = clean(v.e, 8);
     if (/^#[0-9a-f]{6}$/i.test(v.c || "")) o.c = v.c;
     if (clean(v.cat, 20)) o.cat = clean(v.cat, 20);
+    if (/^(https?:\/\/|\/)/.test(v.icon || "")) o.icon = clean(v.icon, 500);
     if (Number.isFinite(+v.order)) o.order = +v.order;
     items[id] = o;
   }
   const custom = (Array.isArray(b.custom) ? b.custom : []).slice(0, 100).map((c) => ({
     id: /^x-[a-z0-9]{4,20}$/.test(c.id || "") ? c.id : "x-" + uid(8).toLowerCase(),
     name: clean(c.name, 60), d: clean(c.d, 200), e: clean(c.e, 8) || "🔗",
+    icon: /^(https?:\/\/|\/)/.test(c.icon || "") ? clean(c.icon, 500) : "",
     c: /^#[0-9a-f]{6}$/i.test(c.c || "") ? c.c : "#e60012", cat: clean(c.cat, 20) || "life",
     url: /^(https?:\/\/|\/)/.test(c.url || "") ? clean(c.url, 500) : "",
     hidden: !!c.hidden, order: Number.isFinite(+c.order) ? +c.order : undefined,

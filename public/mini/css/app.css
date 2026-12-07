@@ -174,3 +174,6 @@ html.embed .tool-head h2{font-size:1.45rem}
 .tshare svg{width:15px;height:15px}
 .tshare:hover{background:var(--c,#e60012);color:#fff}
 @media (max-width:560px){.tshare{inset-inline-start:8px;top:8px;width:26px;height:26px}.tshare svg{width:13px;height:13px}}
+
+/* أيقونة مرفوعة لتطبيق أونلاين (بدل الإيموجي) */
+.ti img{width:100%;height:100%;object-fit:contain;border-radius:10px;display:block}

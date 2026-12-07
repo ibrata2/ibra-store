@@ -951,7 +951,12 @@ function listMini() {
     <div id="mList">${rows.map((t, i) => `
       <div class="row-app glass" data-id="${esc(t.id)}" style="flex-wrap:wrap;gap:8px;${t.hidden ? "opacity:.55" : ""}">
         <div style="display:flex;flex-direction:column;gap:2px"><button class="btn sm ghost" data-up="${i}" ${i ? "" : "disabled"}>▲</button><button class="btn sm ghost" data-down="${i}" ${i < rows.length - 1 ? "" : "disabled"}>▼</button></div>
-        <input class="input" data-f="e" value="${esc(t.e || "")}" style="width:56px;text-align:center;font-size:1.3rem">
+        <div class="mini-ic" style="display:flex;flex-direction:column;align-items:center;gap:4px">
+          <span class="prev app-icon" style="width:46px;height:46px;font-size:1.3rem">${t.icon ? `<img src="${esc(t.icon)}" alt="">` : esc(t.e || "🔗")}</span>
+          <input type="hidden" data-f="icon" value="${esc(t.icon || "")}">
+          <div style="display:flex;gap:3px"><button class="btn sm" data-upic="${esc(t.id)}" title="رفع أيقونة">${I.cloud}</button>${t.icon ? `<button class="btn sm ghost" data-delic="${esc(t.id)}" title="إزالة">✕</button>` : ""}</div>
+        </div>
+        <input class="input" data-f="e" value="${esc(t.e || "")}" title="إيموجي (يظهر إذا ماكو أيقونة مرفوعة)" style="width:50px;text-align:center;font-size:1.3rem">
         <input type="color" data-f="c" value="${esc(t.c || "#e60012")}" style="width:40px;height:38px;border:0;background:none">
         <div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:6px">
           <input class="input" data-f="name" value="${esc(t.name || "")}" placeholder="الاسم">
@@ -967,17 +972,25 @@ function listMini() {
     const items = {}, custom = [];
     rowsNow.forEach((el, order) => {
       const id = el.dataset.id, g = (f) => el.querySelector(`[data-f="${f}"]`);
-      const v = { name: g("name").value.trim(), d: g("d").value.trim(), e: g("e").value.trim(), c: g("c").value, cat: g("cat").value, hidden: !g("vis").checked, order };
+      const v = { name: g("name").value.trim(), d: g("d").value.trim(), e: g("e").value.trim(), c: g("c").value, cat: g("cat").value, icon: (g("icon") ? g("icon").value.trim() : ""), hidden: !g("vis").checked, order };
       const b = MINI_BUILTIN.find((t) => t.id === id);
-      if (b) { const o = { order }; ["name", "d", "e", "c", "cat"].forEach((k) => { if (v[k] && v[k] !== b[k]) o[k] = v[k]; }); if (v.hidden) o.hidden = true; items[id] = o; }
+      if (b) { const o = { order }; ["name", "d", "e", "c", "cat", "icon"].forEach((k) => { if (v[k] && v[k] !== b[k]) o[k] = v[k]; }); if (v.hidden) o.hidden = true; items[id] = o; }
       else custom.push({ id, ...v, url: g("url").value.trim() });
     });
     return { items, custom };
   };
   const move = (i, d) => { const cur = collect(); MINI.items = cur.items; MINI.custom = cur.custom; const r = miniRows(); const a = r[i], b = r[i + d]; if (!a || !b) return; const oa = a._o; setOrder(a, b._o); setOrder(b, oa); listMini(); };
   const setOrder = (t, o) => { if (t.custom) { const c = MINI.custom.find((x) => x.id === t.id); c.order = o; } else { MINI.items[t.id] = { ...(MINI.items[t.id] || {}), order: o }; } };
-  $("#mList").onclick = (e) => {
+  $("#mList").onclick = async (e) => {
     const up = e.target.closest("[data-up]"), dn = e.target.closest("[data-down]"), del = e.target.closest("[data-del]");
+    const upic = e.target.closest("[data-upic]"), delic = e.target.closest("[data-delic]");
+    if (upic) {
+      const row = upic.closest(".row-app"); const [f] = await pickFiles("image/*", false); if (!f) return;
+      toast("جاري رفع الأيقونة…");
+      try { const url = await uploadImage(f, 256); row.querySelector('[data-f="icon"]').value = url; row.querySelector(".mini-ic .prev").innerHTML = `<img src="${esc(url)}" alt="">`; toast("تم ✔"); } catch (er) { toast(er.message, true); }
+      return;
+    }
+    if (delic) { const row = delic.closest(".row-app"); row.querySelector('[data-f="icon"]').value = ""; const em = row.querySelector('[data-f="e"]').value || "🔗"; row.querySelector(".mini-ic .prev").innerHTML = esc(em); delic.remove(); return; }
     if (up) move(+up.dataset.up, -1);
     if (dn) move(+dn.dataset.down, 1);
     if (del) { if (!confirm("حذف هذا التطبيق؟")) return; const cur = collect(); MINI.items = cur.items; MINI.custom = cur.custom.filter((c) => c.id !== del.dataset.del); listMini(); }
