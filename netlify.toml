@@ -45,3 +45,14 @@
   to = "/index.html"
   status = 200
 
+
+# اختصارات الآيفون (صفحات داخل الموقع)
+[[redirects]]
+  from = "/shortcuts/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/shortcuts"
+  to = "/index.html"
+  status = 200

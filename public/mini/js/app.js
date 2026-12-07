@@ -4,7 +4,7 @@ const CATS = [
   ['all', 'الكل'], ['img', 'الصور'], ['av', 'الصوت والفيديو'], ['qr', 'الباركود'], ['text', 'النصوص والأرقام'], ['life', 'الحياة اليومية'], ['off', 'بدون نت'],
 ];
 
-// كل اختصار: الملف بمجلد js/tools
+// كل تطبيق: الملف بمجلد js/tools
 export const TOOLS = [
   { id: 'logo-stamp', name: 'ختم اللوغو', e: '🏷️', c: '#e60012', cat: 'img', off: 1, d: 'حط لوغو أو اسمك على مجموعة صور مرة وحدة' },
   { id: 'sticker', name: 'صانع الستيكر', e: '✂️', c: '#ff6a00', cat: 'img', off: 0, d: 'يشيل خلفية الصورة ويسويها ستيكر بإطار أبيض' },
@@ -40,12 +40,12 @@ function card(t, i) {
 }
 
 function renderHome() {
-  document.title = 'اختصارات — IBRA';
+  document.title = 'تطبيقات أونلاين — IBRA';
   view.innerHTML = `
   <section class="hero">
-    <h1>اختصارات <em>بلمسة وحدة</em></h1>
-    <p>${TOOLS.length} أداة تشتغل مباشرة بالمتصفح — آيفون، أندرويد وحاسبة. صورك وملفاتك ما تطلع من جهازك.</p>
-    <div class="search">${icon('search')}<input id="q" placeholder="دوّر على اختصار…" value="${esc(q)}" autocomplete="off"></div>
+    <h1>تطبيقات أونلاين <em>بلمسة وحدة</em></h1>
+    <p>${TOOLS.length} تطبيق صغير يشتغل مباشرة بالمتصفح — آيفون، أندرويد وحاسبة. صورك وملفاتك ما تطلع من جهازك.</p>
+    <div class="search">${icon('search')}<input id="q" placeholder="دوّر على تطبيق…" value="${esc(q)}" autocomplete="off"></div>
     <div class="chips" id="chips">${CATS.map(([v, l]) => `<button class="chip ${v === cat ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}</div>
   </section>
   <div class="grid" id="grid"></div>
@@ -67,11 +67,11 @@ function renderHome() {
 }
 
 function renderAbout() {
-  document.title = 'حول — اختصارات';
+  document.title = 'حول — تطبيقات أونلاين';
   view.innerHTML = `
-  <div class="tool-head"><a class="icon-btn" href="#/">${icon('back')}</a><span class="ti" style="--c:#e60012">⚡</span><div><h2>حول</h2><p>اختصارات IBRA</p></div></div>
+  <div class="tool-head"><a class="icon-btn" href="#/">${icon('back')}</a><span class="ti" style="--c:#e60012">⚡</span><div><h2>حول</h2><p>تطبيقات IBRA أونلاين</p></div></div>
   <div class="panel">
-    <p style="margin-top:0">مجموعة أدوات سريعة بلمسة وحدة للصور والصوت والباركود والحياة اليومية. كل الشغل يصير داخل جهازك، وأغلب الأدوات تشتغل بدون إنترنت بعد أول فتح.</p>
+    <p style="margin-top:0">مجموعة تطبيقات صغيرة بلمسة وحدة للصور والصوت والباركود والحياة اليومية. كل الشغل يصير داخل جهازك، وأغلب التطبيقات تشتغل بدون إنترنت بعد أول فتح.</p>
     <p class="result" style="font-size:1.05rem;text-align:center">برمجة وتطوير ابراهيم الخزرجي</p>
     <div class="about-links">
       <a class="btn primary" href="https://ibraprogram.netlify.app/" target="_blank" rel="noopener">🌐 موقع تطبيقاتي — ibraprogram.netlify.app</a>
@@ -84,7 +84,7 @@ function renderAbout() {
 async function renderTool(id) {
   const t = TOOLS.find((x) => x.id === id);
   if (!t) return renderHome();
-  document.title = t.name + ' — اختصارات';
+  document.title = t.name + ' — تطبيقات أونلاين';
   view.innerHTML = `<div class="tool-head" style="--c:${t.c}"><a class="icon-btn" href="#/" aria-label="رجوع">${icon('back')}</a><span class="ti">${t.e}</span><div><h2>${esc(t.name)}</h2><p>${esc(t.d)}</p></div></div><div id="tool"><div class="panel muted">جاري التحميل…</div></div>`;
   const host = $('#tool');
   try {
@@ -93,7 +93,7 @@ async function renderTool(id) {
     await mod.default(host, t);
   } catch (e) {
     console.error(e);
-    host.innerHTML = `<div class="panel">ما اشتغلت الأداة: ${esc(e.message)}</div>`;
+    host.innerHTML = `<div class="panel">ما اشتغل التطبيق: ${esc(e.message)}</div>`;
   }
 }
 

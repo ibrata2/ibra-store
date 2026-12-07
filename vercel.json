@@ -8,7 +8,9 @@
     { "source": "/news/:path*", "destination": "/index.html" },
     { "source": "/news", "destination": "/index.html" },
     { "source": "/requests", "destination": "/index.html" },
-    { "source": "/about", "destination": "/index.html" }
+    { "source": "/about", "destination": "/index.html" },
+    { "source": "/shortcuts/:path*", "destination": "/index.html" },
+    { "source": "/shortcuts", "destination": "/index.html" }
   ],
   "headers": [
     {

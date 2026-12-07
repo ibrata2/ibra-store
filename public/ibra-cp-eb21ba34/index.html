@@ -173,6 +173,7 @@ pre.post{white-space:pre-wrap;background:var(--sunken);border:1px solid var(--li
     <div class="brand"><div class="logo"><span class="gold-text">IB</span></div><div><b class="gold-text">IBRA STORE</b><small>لوحة الإدارة</small></div></div>
     <button class="tab on" data-t="apps"></button>
     <button class="tab" data-t="distribute"></button>
+    <button class="tab" data-t="shortcuts"></button>
     <button class="tab" data-t="news"></button>
     <button class="tab" data-t="requests"></button>
     <button class="tab" data-t="reports"></button>
@@ -233,7 +234,7 @@ function guessCats(a) {
   return [...out];
 }
 
-const TABS = { apps: [I.grid, "التطبيقات"], distribute: [I.folder, "توزيع الأقسام"], news: [I.fire, "الأخبار التقنية"], requests: [I.chat, "الطلبات"], reports: [I.warn, "بلاغات الروابط"], settings: [I.gear, "إعدادات الموقع"], backup: [I.cloud, "نسخة احتياطية"] };
+const TABS = { apps: [I.grid, "التطبيقات"], distribute: [I.folder, "توزيع الأقسام"], shortcuts: [I.ios, "اختصارات الآيفون"], news: [I.fire, "الأخبار التقنية"], requests: [I.chat, "الطلبات"], reports: [I.warn, "بلاغات الروابط"], settings: [I.gear, "إعدادات الموقع"], backup: [I.cloud, "نسخة احتياطية"] };
 const NEWS_CATS = ["الذكاء الاصطناعي", "البرامج والتطبيقات", "الهواتف", "الأمن السيبراني", "الحواسيب والأجهزة", "الإنترنت والشبكات", "الألعاب", "عام تقني"];
 // مستودعات GitHub للتطبيقات المنشورة — تتعبّى تلقائياً بخانة التعديل حتى ما تحتاج تجيبها يدوي
 const GH_REPOS = {
@@ -274,7 +275,7 @@ async function refresh() {
 function openTab(t) {
   TAB = t;
   $$(".side .tab").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
-  ({ apps: drawApps, distribute: drawDistribute, news: drawNews, requests: drawRequests, reports: drawReports, settings: drawSettings, backup: drawBackup })[t]();
+  ({ apps: drawApps, distribute: drawDistribute, shortcuts: drawShortcuts, news: drawNews, requests: drawRequests, reports: drawReports, settings: drawSettings, backup: drawBackup })[t]();
   scrollTo(0, 0);
 }
 
@@ -919,6 +920,111 @@ function showPost(a) {
   $("#postClose").onclick = () => m.classList.remove("open");
   m.onclick = (e) => { if (e.target === m) m.classList.remove("open"); };
   draw(); m.classList.add("open");
+}
+
+
+/* ========== اختصارات الآيفون ========== */
+let SCS = [];
+const SC_CATS = ["التحميل", "واتساب والتواصل", "الصور", "الفيديو والصوت", "الذكاء الاصطناعي", "أدوات", "البطارية والجهاز", "ترفيه", "الحياة اليومية"];
+const SC_COLORS = ["#e60012", "#ff6a00", "#f5c518", "#34c759", "#30b0c7", "#0a84ff", "#5e5ce6", "#af52de", "#ff2d55", "#8e8e93", "#141416"];
+const scTileA = (x) => `<div class="app-icon" style="background:${esc(x.color || "#e60012")};color:#fff;font-size:1.4rem">${x.icon ? `<img src="${esc(x.icon)}" alt="" style="object-fit:contain;padding:6px">` : esc(x.emoji || "⚡")}</div>`;
+async function drawShortcuts() {
+  main.innerHTML = '<div class="topbar"><h1>اختصارات الآيفون</h1></div><div class="spinner"></div>';
+  try { SCS = await api("/admin/shortcuts"); } catch (er) { main.innerHTML = `<div class="empty glass">${esc(er.message)}</div>`; return; }
+  listShortcuts();
+}
+function listShortcuts() {
+  const gets = SCS.reduce((t, x) => t + (x.gets || 0), 0);
+  main.innerHTML = `
+    <div class="topbar"><h1>اختصارات الآيفون</h1><span class="sp"></span><a class="btn" href="/shortcuts" target="_blank">${I.eye} الصفحة</a><button class="btn gold" id="newSc">${I.plus} اختصار جديد</button></div>
+    <div class="glass" style="padding:14px 18px;margin-bottom:14px;line-height:1.9">
+      <b>شلون تضيف اختصار؟</b> بالآيفون افتح تطبيق الاختصارات ← اضغط مطولاً على الاختصار ← <b>مشاركة</b> ← <b>نسخ رابط iCloud</b>.
+      بعدها اضغط «اختصار جديد» والصق الرابط — الاسم واللون والأيقونة يتعبّون لحالهم.
+      <div class="sub">${SCS.length} اختصار · ${fmtNum(gets)} تحميل</div>
+    </div>
+    <div id="scl">${SCS.length ? SCS.map((x) => `
+      <div class="row-app glass">
+        ${scTileA(x)}
+        <div class="nm" style="flex:1"><b>${esc(x.name)}</b><small>${esc(x.category || "")} · ${fmtNum(x.gets || 0)} تحميل</small></div>
+        <div class="acts">
+          ${x.featured ? '<span class="chip gold">مميز</span>' : ""}${x.published ? "" : '<span class="chip pill-off">مخفي</span>'}
+          <a class="btn sm" href="/shortcuts/${encodeURIComponent(x.slug)}" target="_blank">${I.eye}</a>
+          <button class="btn sm" data-edit="${x.id}">${I.edit} تعديل</button>
+          <button class="btn sm danger" data-del="${x.id}">${I.trash}</button>
+        </div>
+      </div>`).join("") : '<div class="empty glass"><div class="big">⚡</div>ماكو اختصارات بعد — اضغط «اختصار جديد» والصق رابط iCloud</div>'}</div>`;
+  $("#newSc").onclick = () => editShortcut(null);
+  $("#scl").onclick = async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.edit) editShortcut(SCS.find((x) => x.id === b.dataset.edit));
+    if (b.dataset.del) { const x = SCS.find((y) => y.id === b.dataset.del); if (!confirm(`حذف الاختصار "${x.name}"؟`)) return; try { await api("/admin/shortcuts/" + x.id, { method: "DELETE" }); SCS = SCS.filter((y) => y.id !== x.id); listShortcuts(); toast("انحذف"); } catch (er) { toast(er.message, true); } }
+  };
+}
+function editShortcut(sc) {
+  const isNew = !sc;
+  const x = JSON.parse(JSON.stringify(sc || { name: "", category: "أدوات", color: "#e60012", published: true }));
+  main.innerHTML = `
+    <div class="topbar"><button class="btn sm ghost" id="back">→ رجوع</button><h1>${isNew ? "اختصار جديد" : "تعديل الاختصار"}</h1></div>
+    <div class="sec glass"><div class="ed-grid">
+      <div class="field full"><label>رابط iCloud للاختصار *</label>
+        <div style="display:flex;gap:8px"><input class="input" id="s_link" dir="ltr" placeholder="https://www.icloud.com/shortcuts/..." value="${esc(x.link || "")}" style="flex:1"><button class="btn" id="sFetch">${I.cloud} جلب المعلومات</button></div>
+        <div class="hint">من الآيفون: الاختصارات ← اضغط مطولاً على الاختصار ← مشاركة ← نسخ رابط iCloud</div></div>
+      <div class="field"><label>اسم الاختصار *</label><input class="input" id="s_name" value="${esc(x.name || "")}"></div>
+      <div class="field"><label>القسم</label><input class="input" id="s_category" list="sccats" value="${esc(x.category || "")}"><datalist id="sccats">${SC_CATS.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></div>
+      <div class="field full"><label>وصف قصير (يظهر على البطاقة)</label><input class="input" id="s_tagline" value="${esc(x.tagline || "")}" placeholder="مثلاً: نزّل أي فيديو من تيك توك بدون علامة"></div>
+      <div class="field full"><label>الشرح الكامل</label><textarea class="input" id="s_description" style="min-height:120px">${esc(x.description || "")}</textarea></div>
+      <div class="field full"><label>طريقة الاستخدام (كل خطوة بسطر)</label><textarea class="input" id="s_steps" style="min-height:100px" placeholder="انسخ رابط الفيديو&#10;شغّل الاختصار&#10;الفيديو ينحفظ بالصور">${esc(x.steps || "")}</textarea></div>
+      <div class="field"><label>يحتاج (اختياري)</label><input class="input" id="s_requires" value="${esc(x.requires || "")}" placeholder="مثلاً: iOS 17 أو أحدث، تطبيق واتساب"></div>
+      <div class="field"><label>كلمات مفتاحية (بفاصلة)</label><input class="input" id="s_keywords" value="${esc((x.keywords || []).join("، "))}"></div>
+      <div class="field"><label>اللون</label><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center" id="sColors">${SC_COLORS.map((c) => `<button type="button" data-c="${c}" style="width:30px;height:30px;border-radius:50%;border:2px solid var(--line2);background:${c};cursor:pointer"></button>`).join("")}<input type="color" id="s_color" value="${esc(x.color || "#e60012")}" style="width:38px;height:32px;border:0;background:none"></div></div>
+      <div class="field"><label>الأيقونة</label><div style="display:flex;gap:10px;align-items:center"><div id="sIconPrev"></div><button class="btn sm" id="sIconUp">${I.image} رفع أيقونة</button><input class="input" id="s_emoji" value="${esc(x.emoji || "")}" placeholder="أو إيموجي" style="width:110px"><button class="btn sm ghost" id="sIconDel">${I.trash}</button></div></div>
+      <div class="field full"><label>معاينة</label><div id="sPrev"></div></div>
+      <div class="full" style="display:flex;gap:26px;flex-wrap:wrap">
+        <label class="switch"><input type="checkbox" id="s_published" ${x.published !== false ? "checked" : ""}><i></i>منشور</label>
+        <label class="switch"><input type="checkbox" id="s_featured" ${x.featured ? "checked" : ""}><i></i>مميز (يطلع أول)</label>
+      </div>
+    </div></div>
+    <div class="savebar glass"><button class="btn gold" id="sSave">${I.check} ${isNew ? "نشر الاختصار" : "حفظ"}</button>${isNew ? "" : `<a class="btn" href="/shortcuts/${encodeURIComponent(x.slug)}" target="_blank">${I.eye} عرض</a>`}<span class="sp"></span><button class="btn" id="sPost">${I.telegram} منشور تيليكرام</button></div>`;
+  $("#back").onclick = () => listShortcuts();
+  const prev = () => {
+    x.color = $("#s_color").value; x.emoji = $("#s_emoji").value.trim();
+    $("#sIconPrev").innerHTML = scTileA(x);
+    $("#sPrev").innerHTML = `<div style="width:220px;min-height:120px;border-radius:22px;padding:14px 16px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,color-mix(in srgb,${x.color} 78%,#fff),${x.color} 70%)"><span style="width:42px;height:42px;display:grid;place-items:center;font-size:1.6rem">${x.icon ? `<img src="${esc(x.icon)}" style="width:100%;height:100%;object-fit:contain">` : esc(x.emoji || "⚡")}</span><b style="font-size:1.05rem">${esc($("#s_name").value || "اسم الاختصار")}</b></div>`;
+  };
+  prev();
+  ["s_name", "s_color", "s_emoji"].forEach((id) => ($("#" + id).oninput = prev));
+  $("#sColors").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; $("#s_color").value = b.dataset.c; prev(); };
+  $("#sIconUp").onclick = async () => { const [f] = await pickFiles("image/*", false); if (!f) return; toast("جاري الرفع…"); try { x.icon = await uploadImage(f, 256); prev(); toast("تم ✔"); } catch (er) { toast(er.message, true); } };
+  $("#sIconDel").onclick = () => { x.icon = ""; prev(); };
+  const fetchMeta = async () => {
+    const u = $("#s_link").value.trim(); if (!u) return toast("الصق رابط iCloud أول", true);
+    $("#sFetch").disabled = true;
+    try {
+      const r = await api("/admin/shortcuts/icloud", { method: "POST", body: { url: u } });
+      $("#s_link").value = r.link;
+      if (r.name && !$("#s_name").value.trim()) $("#s_name").value = r.name;
+      if (r.color) $("#s_color").value = r.color;
+      if (r.icon) x.icon = r.icon;
+      prev(); toast("انجلبت المعلومات ✔ — غيّر الاسم إذا تريد");
+    } catch (er) { toast(er.message, true); }
+    $("#sFetch").disabled = false;
+  };
+  $("#sFetch").onclick = fetchMeta;
+  $("#s_link").addEventListener("paste", () => setTimeout(() => { if (isNew && /icloud\.com\/shortcuts\//.test($("#s_link").value)) fetchMeta(); }, 50));
+  const body = () => ({ ...x, link: $("#s_link").value.trim(), name: $("#s_name").value.trim(), category: $("#s_category").value.trim(), tagline: $("#s_tagline").value.trim(), description: $("#s_description").value.trim(), steps: $("#s_steps").value.trim(), requires: $("#s_requires").value.trim(), keywords: $("#s_keywords").value, color: $("#s_color").value, emoji: $("#s_emoji").value.trim(), icon: x.icon || "", published: $("#s_published").checked, featured: $("#s_featured").checked });
+  $("#sSave").onclick = async () => {
+    const b = body();
+    if (!b.name) return toast("اكتب اسم الاختصار", true);
+    if (!/icloud\.com\/shortcuts\/[0-9a-f]{32}/i.test(b.link)) return toast("حط رابط iCloud صحيح للاختصار", true);
+    $("#sSave").disabled = true;
+    try { const saved = await api(isNew ? "/admin/shortcuts" : "/admin/shortcuts/" + x.id, { method: isNew ? "POST" : "PUT", body: b }); const i = SCS.findIndex((y) => y.id === saved.id); if (i >= 0) SCS[i] = saved; else SCS.unshift(saved); toast("انحفظ ✔"); listShortcuts(); } catch (er) { toast(er.message, true); $("#sSave").disabled = false; }
+  };
+  $("#sPost").onclick = () => {
+    const b = body(); const url = location.origin + "/shortcuts/" + encodeURIComponent(x.slug || "");
+    const steps = b.steps ? "\n\n📌 طريقة الاستخدام:\n" + b.steps.split(/\n+/).filter(Boolean).map((t, i) => `${i + 1}. ${t.replace(/^\s*\d+[.)-]\s*/, "")}`).join("\n") : "";
+    const txt = `⚡ اختصار آيفون جديد: ${b.name}\n\n${b.tagline || ""}${b.description ? "\n\n" + b.description : ""}${steps}\n\n📲 أضفه من هنا: ${isNew ? location.origin + "/shortcuts" : url}\n\nبرمجة وتطوير ابراهيم الخزرجي\n🌐 https://ibraprogram.netlify.app/\n✈️ https://t.me/ibraprogram\n🎵 TikTok: ibraprogram`;
+    copy(txt); toast("انتسخ المنشور ✔");
+  };
 }
 
 /* ========== إدارة الأخبار ========== */

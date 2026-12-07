@@ -389,6 +389,32 @@ body.is-home #layWrap{display:block}
 .credit{text-align:center;padding:30px;margin-top:22px}
 .credit .big{font-family:var(--head);font-size:1.5rem;margin-bottom:12px}
 .notice{padding:12px 18px;border-radius:14px;background:var(--gold-dim);border:1px solid var(--line);color:var(--gold3);text-align:center;margin-top:16px;font-weight:600}
+
+/* ===== اختصارات الآيفون ===== */
+.sc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.sc-tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:132px;padding:14px 16px;border-radius:24px;color:#fff;cursor:pointer;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 78%,#fff),var(--c) 70%);box-shadow:0 14px 30px -16px var(--c),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .18s;text-align:start;border:0}
+.sc-tile:hover{transform:translateY(-3px)}
+.sc-tile .sc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.sc-tile .sc-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:1.7rem;overflow:hidden}
+.sc-tile .sc-ic img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.18))}
+.sc-tile .sc-get{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.25);display:grid;place-items:center;flex:none}
+.sc-tile .sc-get svg{width:18px;height:18px}
+.sc-tile b{font-family:var(--head);font-size:1.12rem;line-height:1.3;text-shadow:0 1px 2px rgba(0,0,0,.15)}
+.sc-tile small{opacity:.88;font-size:.8rem;display:block;line-height:1.4;margin-top:2px}
+.sc-tile .sc-feat{position:absolute;top:10px;inset-inline-start:50%;transform:translateX(50%);font-size:.68rem;background:rgba(0,0,0,.25);padding:1px 8px;border-radius:99px}
+.sc-hero{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.sc-hero .sc-tile{width:min(280px,100%);min-height:170px;cursor:default}
+.sc-hero .sc-tile:hover{transform:none}
+.sc-info{flex:1;min-width:240px}
+.sc-info h1{font-family:var(--head);font-size:clamp(1.5rem,4vw,2.1rem);margin:0 0 6px}
+.sc-info p{color:var(--muted);margin:0 0 14px}
+.sc-steps{counter-reset:st;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
+.sc-steps li{counter-increment:st;display:flex;gap:12px;align-items:flex-start;line-height:1.7}
+.sc-steps li::before{content:counter(st);flex:none;width:28px;height:28px;border-radius:50%;background:var(--gold-dim);color:var(--gold3);display:grid;place-items:center;font-weight:800;font-size:.85rem}
+.sc-qr{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.sc-qr canvas{width:140px;height:140px;border-radius:12px;background:#fff;padding:8px}
+.sc-intro{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:16px 18px;margin-bottom:16px}
+@media(max-width:560px){.sc-grid{grid-template-columns:1fr 1fr;gap:10px}.sc-tile{min-height:118px;padding:12px;border-radius:20px}.sc-tile b{font-size:.98rem}.sc-tile small{display:none}}
 </style>
 </head>
 <body>
@@ -401,7 +427,8 @@ body.is-home #layWrap{display:block}
     </a>
     <nav class="nav-links" id="navLinks">
       <a href="/" data-link data-nav="home">الرئيسية</a>
-      <a href="/shortcuts/">⚡ اختصارات</a>
+      <a href="/shortcuts" data-link data-nav="shortcuts">⚡ اختصارات الآيفون</a>
+      <a href="/mini/">🧩 تطبيقات أونلاين</a>
       <a href="/news" data-link data-nav="news">الأخبار التقنية</a>
       <a href="/requests" data-link data-nav="requests">طلبات التطبيقات</a>
       <a href="/about" data-link data-nav="about">عن المطور</a>
@@ -531,12 +558,14 @@ function setMeta(title, desc, kw) {
 async function route() {
   $("#navLinks").classList.remove("open");
   const p = decodeURI(location.pathname);
-  const nav = p.startsWith("/requests") ? "requests" : p.startsWith("/about") ? "about" : p.startsWith("/news") ? "news" : p.startsWith("/app/") ? "" : "home";
+  const nav = p.startsWith("/shortcuts") ? "shortcuts" : p.startsWith("/requests") ? "requests" : p.startsWith("/about") ? "about" : p.startsWith("/news") ? "news" : p.startsWith("/app/") ? "" : "home";
   document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("active", a.dataset.nav === nav));
   document.body.classList.toggle("is-home", nav === "home");
   if (nav !== "home") homeDraw = null;
   try {
     if (p.startsWith("/app/")) return await renderApp(p.slice(5));
+    if (p.startsWith("/shortcuts/")) return await renderShortcut(p.slice(11));
+    if (p.startsWith("/shortcuts")) return await renderShortcuts();
     if (p.startsWith("/news/")) return await renderArticle(p.slice(6));
     if (p.startsWith("/news")) return await renderNews();
     if (p.startsWith("/requests")) return await renderRequests();
@@ -1154,6 +1183,98 @@ function openAuth(done) {
 }
 
 /* ---------- عن المطور ---------- */
+
+/* ---------- اختصارات الآيفون ---------- */
+let SCS = null, scCat = "all", scQ = "";
+const loadSC = async () => { if (!SCS) SCS = await api("/shortcuts"); return SCS; };
+const scIcon = (x) => x.icon ? `<img src="${esc(x.icon)}" alt="" loading="lazy">` : esc(x.emoji || "⚡");
+const scTile = (x, i = 0, big = false) => `
+  <div class="sc-tile fade" style="--c:${esc(x.color || "#e60012")};animation-delay:${Math.min(i, 14) * 35}ms" ${big ? "" : `data-sc="${esc(x.slug)}"`}>
+    ${x.featured && !big ? '<span class="sc-feat">مميز</span>' : ""}
+    <div class="sc-top"><span class="sc-ic">${scIcon(x)}</span><span class="sc-get">${I.download}</span></div>
+    <div><b>${esc(x.name)}</b>${x.tagline ? `<small>${esc(x.tagline)}</small>` : ""}</div>
+  </div>`;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+async function renderShortcuts() {
+  view.onclick = null;
+  setMeta(`اختصارات الآيفون | ${S.siteName}`, "اختصارات جاهزة للآيفون (Apple Shortcuts) — تحميل فيديوهات، واتساب، صور، وأدوات يومية بلمسة وحدة.");
+  view.innerHTML = '<div class="spinner"></div>';
+  const list = await loadSC().catch(() => []);
+  const cats = [...new Set(list.map((x) => x.category).filter(Boolean))];
+  view.innerHTML = `
+  <section class="section" style="padding-top:18px">
+    <div class="sec-head"><h2>⚡ اختصارات الآيفون</h2></div>
+    <div class="sc-intro glass"><div><b>اختصارات جاهزة لتطبيق «الاختصارات» بالآيفون</b><div class="sub" style="font-size:.88rem">اضغط على الاختصار ← «احصل على الاختصار» ← ينفتح تطبيق الاختصارات ← «إضافة اختصار».</div></div>
+    <a class="btn" href="/mini/">🧩 تطبيقات أونلاين</a></div>
+    <div class="navsearch" style="display:flex;max-width:none;margin-bottom:12px"><span class="ns-ic">${I.search}</span><input id="scq" placeholder="دوّر على اختصار…" value="${esc(scQ)}" autocomplete="off"></div>
+    ${cats.length > 1 ? `<div class="filters" id="scf"><button data-c="all" class="${scCat === "all" ? "on" : ""}">${I.grid} الكل</button>${cats.map((c) => `<button data-c="${esc(c)}" class="${scCat === c ? "on" : ""}">${esc(c)}</button>`).join("")}</div>` : ""}
+    <div class="sc-grid" id="scg"></div>
+  </section>`;
+  const draw = () => {
+    const q = scQ.trim().toLowerCase();
+    const L = list.filter((x) => (scCat === "all" || x.category === scCat) && (!q || [x.name, x.tagline, x.description, ...(x.keywords || [])].join(" ").toLowerCase().includes(q)));
+    $("#scg").innerHTML = L.length ? L.map((x, i) => scTile(x, i)).join("") : `<div class="empty" style="grid-column:1/-1"><div class="big">⚡</div>${list.length ? "ماكو نتيجة" : "الاختصارات راح تنزل قريباً"}</div>`;
+  };
+  draw();
+  $("#scq").oninput = (e) => { scQ = e.target.value; draw(); };
+  $("#scf")?.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; scCat = b.dataset.c; $("#scf .on")?.classList.remove("on"); b.classList.add("on"); draw(); });
+  view.onclick = (e) => { const t = e.target.closest("[data-sc]"); if (t) go("/shortcuts/" + encodeURIComponent(t.dataset.sc)); };
+}
+
+async function renderShortcut(slug) {
+  view.onclick = null;
+  view.innerHTML = '<div class="spinner"></div>';
+  const list = await loadSC();
+  const x = list.find((y) => y.slug === decodeURIComponent(slug));
+  if (!x) { view.innerHTML = `<div class="empty"><div class="big">⚡</div>الاختصار غير موجود<br><br><a class="btn" href="/shortcuts" data-link>كل الاختصارات</a></div>`; return; }
+  setMeta(`${x.name} — اختصار آيفون | ${S.siteName}`, x.tagline || x.description?.slice(0, 160) || "اختصار جاهز للآيفون", (x.keywords || []).join(", "));
+  const url = location.origin + "/shortcuts/" + encodeURIComponent(x.slug);
+  const steps = (x.steps || "").split(/\n+/).map((t) => t.replace(/^\s*[\d٠-٩]+[.)-]\s*/, "").trim()).filter(Boolean);
+  const more = list.filter((y) => y.id !== x.id).slice(0, 8);
+  view.innerHTML = `
+  <section class="section" style="padding-top:18px">
+    <a class="backlink" href="/shortcuts" data-link>→ كل الاختصارات</a>
+    <div class="sc-hero">
+      ${scTile(x, 0, true)}
+      <div class="sc-info">
+        <h1>${esc(x.name)}</h1>
+        ${x.tagline ? `<p>${esc(x.tagline)}</p>` : ""}
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <button class="btn gold" id="scGet">${I.download} احصل على الاختصار</button>
+          <button class="btn" id="scShare">${I.share} مشاركة</button>
+        </div>
+        <div class="sub" style="margin-top:10px;font-size:.85rem">${x.category ? `<span class="chip gold">${esc(x.category)}</span> ` : ""}${x.requires ? `يحتاج: ${esc(x.requires)} · ` : ""}${fmtNum(x.gets || 0)} تحميل</div>
+      </div>
+    </div>
+    ${x.description ? `<div class="glass" style="padding:18px 20px;margin-bottom:14px;white-space:pre-wrap;line-height:1.9">${esc(x.description)}</div>` : ""}
+    ${steps.length ? `<div class="glass" style="padding:18px 20px;margin-bottom:14px"><h3 style="margin:0 0 12px">طريقة الاستخدام</h3><ol class="sc-steps">${steps.map((t) => `<li>${esc(t)}</li>`).join("")}</ol></div>` : ""}
+    <div class="glass" style="padding:18px 20px;margin-bottom:14px">
+      <h3 style="margin:0 0 10px">شلون أضيفه؟</h3>
+      <ol class="sc-steps"><li>افتح هاي الصفحة من الآيفون (سفاري أفضل).</li><li>اضغط «احصل على الاختصار» — ينفتح تطبيق الاختصارات.</li><li>اضغط «إضافة اختصار» وخلص. إذا ما عندك تطبيق الاختصارات نزّله من App Store.</li></ol>
+      ${isIOS() ? "" : `<div class="sc-qr" style="margin-top:14px"><canvas id="scQR" width="280" height="280"></canvas><div class="sub">إنت فاتح من حاسبة أو أندرويد — امسح الكود بكاميرا الآيفون حتى تفتح الاختصار هناك.</div></div>`}
+    </div>
+    ${more.length ? `<div class="sec-head" style="margin-top:22px"><h2>اختصارات ثانية</h2></div><div class="sc-grid">${more.map((y, i) => scTile(y, i)).join("")}</div>` : ""}
+  </section>`;
+  $("#scGet").onclick = async () => {
+    let link = x.link;
+    try { const r = await api(`/shortcuts/${x.id}/get`, { method: "POST" }); link = r.link || link; x.gets = r.gets; } catch {}
+    location.href = link;
+  };
+  $("#scShare").onclick = async () => { if (navigator.share) { try { await navigator.share({ title: x.name, text: x.tagline || x.name, url }); } catch {} } else { copy(url); toast("انتسخ الرابط ✔"); } };
+  const qc = $("#scQR");
+  if (qc) {
+    try {
+      if (!window.qrcode) await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "/mini/vendor/qrcode.js"; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
+      const qr = window.qrcode(0, "M"); qr.addData(url); qr.make();
+      const n = qr.getModuleCount(), c = qc.getContext("2d"), cell = Math.floor(280 / (n + 2)), off = Math.floor((280 - n * cell) / 2);
+      c.fillStyle = "#fff"; c.fillRect(0, 0, 280, 280); c.fillStyle = "#141416";
+      for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) c.fillRect(off + k * cell, off + r * cell, cell, cell);
+    } catch { qc.parentElement.remove(); }
+  }
+  view.onclick = (e) => { const t = e.target.closest("[data-sc]"); if (t) go("/shortcuts/" + encodeURIComponent(t.dataset.sc)); };
+}
+
 /* ---------- الأخبار التقنية ---------- */
 const NEWS_CATS = ["الذكاء الاصطناعي", "البرامج والتطبيقات", "الهواتف", "الأمن السيبراني", "الحواسيب والأجهزة", "الإنترنت والشبكات", "الألعاب", "عام تقني"];
 let newsCat = "all";

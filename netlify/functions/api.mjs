@@ -111,6 +111,54 @@ function normalizeNews(input, old = {}) {
     views: old.views || 0,
   };
 }
+/* ---------- اختصارات الآيفون (Apple Shortcuts) ---------- */
+const loadSC = () => getJSON("data", "shortcuts", []);
+const saveSC = (v) => setJSON("data", "shortcuts", v);
+const icloudId = (u) => (String(u || "").match(/icloud\.com\/shortcuts\/([0-9a-f]{32})/i) || [])[1] || "";
+function normalizeSC(input, old = {}) {
+  const link = clean(input.link, 400);
+  return {
+    id: old.id || uid(10),
+    slug: slugify(input.slug || input.name || old.slug),
+    name: clean(input.name, 80),
+    tagline: clean(input.tagline, 200),
+    description: clean(input.description, 6000),
+    steps: clean(input.steps, 3000),
+    category: clean(input.category, 60) || "أدوات",
+    color: /^#[0-9a-f]{6}$/i.test(input.color || "") ? input.color : old.color || "#e60012",
+    icon: clean(input.icon, 200000),
+    emoji: clean(input.emoji, 8),
+    link,
+    icloudId: icloudId(link),
+    requires: clean(input.requires, 120),
+    keywords: (Array.isArray(input.keywords) ? input.keywords : String(input.keywords || "").split(/[,،]/)).map((k) => clean(k, 40)).filter(Boolean).slice(0, 20),
+    published: input.published !== false && !!icloudId(link),
+    featured: !!input.featured,
+    gets: old.gets || 0,
+    createdAt: old.createdAt || now(),
+    updatedAt: now(),
+  };
+}
+// يجيب اسم ولون وأيقونة الاختصار من رابط iCloud
+async function icloudMeta(link) {
+  const id = icloudId(link);
+  if (!id) throw new Error("الرابط لازم يكون مثل https://www.icloud.com/shortcuts/...");
+  const r = await fetch(`https://www.icloud.com/shortcuts/api/records/${id}`, { headers: { accept: "application/json" } });
+  if (!r.ok) throw new Error("ما كدرت أوصل للاختصار — تأكد الرابط صحيح ومشارك");
+  const d = await r.json(), f = d.fields || {};
+  const name = f.name?.value || "";
+  const c = Number(f.icon_color?.value || 0);
+  const color = c ? "#" + ((c >>> 8) & 0xffffff).toString(16).padStart(6, "0") : "";
+  let icon = "";
+  const iu = f.icon?.value?.downloadURL;
+  if (iu) {
+    try {
+      const ir = await fetch(iu.replace("${f}", encodeURIComponent((name || "icon") + ".png")));
+      if (ir.ok) { const b = Buffer.from(await ir.arrayBuffer()); if (b.length < 150000) icon = "data:image/png;base64," + b.toString("base64"); }
+    } catch {}
+  }
+  return { name, color, icon, link: `https://www.icloud.com/shortcuts/${id}`, icloudId: id };
+}
 const publicNews = (n) => { const { ...r } = n; return r; };
 const bagdadDay = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10); // تاريخ بغداد
 const bagdadHour = () => new Date(Date.now() + 3 * 3600_000).getUTCHours(); // ساعة بغداد 0-23
@@ -396,6 +444,21 @@ export default async (req, context) => {
     }
 
     let mm;
+
+    /* ===== اختصارات الآيفون ===== */
+    if (path === "/shortcuts" && m === "GET") {
+      const list = (await loadSC()).filter((x) => x.published);
+      list.sort((a, b) => (b.featured - a.featured) || b.createdAt.localeCompare(a.createdAt));
+      return json(list);
+    }
+    if ((mm = path.match(/^\/shortcuts\/([^/]+)\/get$/)) && m === "POST") {
+      const list = await loadSC();
+      const x = list.find((y) => y.id === mm[1] && y.published);
+      if (!x) return err("الاختصار غير موجود", 404);
+      x.gets = (x.gets || 0) + 1;
+      await saveSC(list);
+      return json({ link: x.link, gets: x.gets });
+    }
 
     /* ===== الأخبار التقنية ===== */
     if (path === "/news" && m === "GET") {
@@ -719,6 +782,33 @@ export default async (req, context) => {
           await saveNews(news);
           return json({ ok: true });
         }
+      }
+
+      /* ===== إدارة اختصارات الآيفون ===== */
+      if (path === "/admin/shortcuts" && m === "GET") return json(await loadSC());
+      if (path === "/admin/shortcuts/icloud" && m === "POST") {
+        try { return json(await icloudMeta(body.url)); } catch (e) { return err(e.message); }
+      }
+      if (path === "/admin/shortcuts" && m === "POST") {
+        if (!clean(body.name)) return err("اكتب اسم الاختصار");
+        if (!icloudId(body.link)) return err("حط رابط iCloud للاختصار");
+        const list = await loadSC();
+        const x = normalizeSC(body);
+        while (list.some((y) => y.slug === x.slug)) x.slug += "-" + uid(3).toLowerCase();
+        list.unshift(x);
+        await saveSC(list);
+        return json(x);
+      }
+      if ((mm = path.match(/^\/admin\/shortcuts\/([^/]+)$/))) {
+        const list = await loadSC();
+        const i = list.findIndex((y) => y.id === mm[1]);
+        if (i < 0) return err("الاختصار غير موجود", 404);
+        if (m === "PUT") {
+          const x = normalizeSC(body, list[i]);
+          if (x.slug !== list[i].slug) while (list.some((y, j) => j !== i && y.slug === x.slug)) x.slug += "-" + uid(3).toLowerCase();
+          list[i] = x; await saveSC(list); return json(x);
+        }
+        if (m === "DELETE") { list.splice(i, 1); await saveSC(list); return json({ ok: true }); }
       }
 
       if (path === "/admin/apps" && m === "GET") return json(await loadApps());
@@ -1061,7 +1151,7 @@ export default async (req, context) => {
       }
 
       if (path === "/admin/backup" && m === "GET") {
-        const data = { apps: await loadApps(), requests: await loadReqs(), reports: await loadReports(), raters: await loadRaters(), stats: await loadStats(), news: await loadNews(), newsAuto: await loadNA(), settings: await loadSettings(), at: now() };
+        const data = { apps: await loadApps(), requests: await loadReqs(), reports: await loadReports(), raters: await loadRaters(), stats: await loadStats(), news: await loadNews(), newsAuto: await loadNA(), shortcuts: await loadSC(), settings: await loadSettings(), at: now() };
         // ?save=1 يحفظ نسخة داخل الموقع (آخر 10 نسخ)
         if (url.searchParams.get("save") === "1") {
           const id = bagdadDay() + "-" + uid(4);
@@ -1089,6 +1179,7 @@ export default async (req, context) => {
         if (body.raters && typeof body.raters === "object") await saveRaters(body.raters);
         if (body.stats && typeof body.stats === "object") await saveStats(body.stats);
         if (Array.isArray(body.news)) await saveNews(body.news);
+        if (Array.isArray(body.shortcuts)) await saveSC(body.shortcuts);
         if (body.newsAuto && typeof body.newsAuto === "object") await saveNA(normalizeNA(body.newsAuto, {}));
         if (body.settings) await setJSON("data", "settings", body.settings);
         return json({ ok: true });

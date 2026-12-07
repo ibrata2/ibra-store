@@ -1,4 +1,4 @@
-// أدوات مشتركة لكل الاختصارات
+// أدوات مشتركة لكل التطبيقات الأونلاين
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -114,7 +114,7 @@ export const store = {
 /* IndexedDB بسيطة لحفظ الصور */
 function idb() {
   return new Promise((ok, no) => {
-    const r = indexedDB.open('ibra-shortcuts', 1);
+    const r = indexedDB.open('ibra-mini', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('kv');
     r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
   });
