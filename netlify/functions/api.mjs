@@ -2,7 +2,7 @@
 // كل البيانات محفوظة داخل Netlify نفسه (بدون قاعدة بيانات خارجية)
 import { getStore } from "@netlify/blobs";
 import crypto from "node:crypto";
-import { SEED_SHORTCUTS } from "../lib/shortcuts-seed.mjs";
+import { SEED_SHORTCUTS, REMOVED_SEEDS } from "../lib/shortcuts-seed.mjs";
 
 export const config = { path: "/api/*" };
 
@@ -118,7 +118,9 @@ async function loadSC() {
   const list = await getJSON("data", "shortcuts", []);
   const seen = new Set(await getJSON("data", "scSeen", []));
   const fresh = SEED_SHORTCUTS.filter((x) => !seen.has(x.id));
-  if (!fresh.length) return list;
+  const rm = REMOVED_SEEDS.filter((id) => !seen.has("rm:" + id));
+  if (!fresh.length && !rm.length) return list;
+  if (rm.length) { for (const id of rm) { const i = list.findIndex((x) => x.id === id); if (i >= 0) list.splice(i, 1); seen.add("rm:" + id); seen.add(id); } }
   const t = Date.now();
   fresh.forEach((x, i) => { list.push({ ...normalizeSC({ ...x, published: true }, { id: x.id, createdAt: new Date(t - i * 1000).toISOString() }) }); seen.add(x.id); });
   await setJSON("data", "shortcuts", list);
