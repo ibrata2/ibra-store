@@ -56,3 +56,9 @@
   from = "/shortcuts"
   to = "/index.html"
   status = 200
+
+# التطبيقات الأونلاين داخل الموقع
+[[redirects]]
+  from = "/online"
+  to = "/index.html"
+  status = 200

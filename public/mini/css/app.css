@@ -140,3 +140,11 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 .about-links{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 @media (max-width:560px){.grid{grid-template-columns:1fr 1fr;gap:10px}.tcard{flex-direction:column;padding:12px}.tcard p{display:none}.tcard .ti{width:44px;height:44px}}
 @media (max-width:360px){.grid{grid-template-columns:1fr}}
+
+/* داخل موقع IBRA (iframe): نخفي الهيدر لأن الموقع يعرض هيدره وأخباره */
+html.embed body{background:transparent;min-height:0}
+html.embed .top,html.embed .orbs,html.embed .foot{display:none!important}
+html.embed .wrap{max-width:none;padding:0}
+html.embed .hero{padding-top:6px}
+html.embed{background:transparent}
+.drop b{color:var(--text)}

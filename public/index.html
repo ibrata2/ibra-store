@@ -435,7 +435,7 @@ body.is-home #layWrap{display:block}
     <nav class="nav-links" id="navLinks">
       <a href="/" data-link data-nav="home">الرئيسية</a>
       <a href="/shortcuts" data-link data-nav="shortcuts">⚡ اختصارات الآيفون</a>
-      <a href="/mini/">🧩 تطبيقات أونلاين</a>
+      <a href="/online" data-link data-nav="online">🧩 تطبيقات أونلاين</a>
       <a href="/news" data-link data-nav="news">الأخبار التقنية</a>
       <a href="/requests" data-link data-nav="requests">طلبات التطبيقات</a>
       <a href="/about" data-link data-nav="about">عن المطور</a>
@@ -565,12 +565,13 @@ function setMeta(title, desc, kw) {
 async function route() {
   $("#navLinks").classList.remove("open");
   const p = decodeURI(location.pathname);
-  const nav = p.startsWith("/shortcuts") ? "shortcuts" : p.startsWith("/requests") ? "requests" : p.startsWith("/about") ? "about" : p.startsWith("/news") ? "news" : p.startsWith("/app/") ? "" : "home";
+  const nav = p.startsWith("/online") ? "online" : p.startsWith("/shortcuts") ? "shortcuts" : p.startsWith("/requests") ? "requests" : p.startsWith("/about") ? "about" : p.startsWith("/news") ? "news" : p.startsWith("/app/") ? "" : "home";
   document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("active", a.dataset.nav === nav));
   document.body.classList.toggle("is-home", nav === "home");
   if (nav !== "home") homeDraw = null;
   try {
     if (p.startsWith("/app/")) return await renderApp(p.slice(5));
+    if (p.startsWith("/online")) return renderOnline();
     if (p === "/shortcuts/manual") { scTab = "manual"; scCat = "all"; return await renderShortcuts(); }
     if (p.startsWith("/shortcuts/")) return await renderShortcut(p.slice(11));
     if (p.startsWith("/shortcuts")) { scTab = "ready"; return await renderShortcuts(); }
@@ -1192,6 +1193,22 @@ function openAuth(done) {
 
 /* ---------- عن المطور ---------- */
 
+
+/* ---------- التطبيقات الأونلاين داخل الموقع (نفس الهيدر والأخبار) ---------- */
+function renderOnline() {
+  view.onclick = null;
+  setMeta(`تطبيقات أونلاين | ${S.siteName}`, "تطبيقات صغيرة تشتغل مباشرة بالمتصفح: صور، صوت، باركود، وأدوات يومية — آيفون وأندرويد وحاسبة.");
+  const hash = location.hash || "#/";
+  view.innerHTML = `<section class="section" style="padding-top:8px"><iframe id="miniFrame" title="تطبيقات أونلاين" src="/mini/?embed=1${hash}" allow="fullscreen; camera; microphone; clipboard-read; clipboard-write; autoplay; geolocation" allowfullscreen style="width:100%;min-height:75vh;border:0;display:block;background:transparent" scrolling="no"></iframe>
+  <p class="sub" style="text-align:center;font-size:.85rem;margin-top:10px">تريده مثل تطبيق على موبايلك؟ <a href="/mini/" style="color:var(--gold3);font-weight:700">افتح النسخة المستقلة</a> وأضفها للشاشة الرئيسية.</p></section>`;
+}
+window.addEventListener("message", (e) => {
+  if (e.origin !== location.origin || !e.data || typeof e.data !== "object") return;
+  const f = document.getElementById("miniFrame"); if (!f) return;
+  if (e.data.type === "mini-height") f.style.height = Math.max(400, e.data.h) + "px";
+  if (e.data.type === "mini-nav") { history.replaceState(history.state, "", "/online" + (e.data.hash && e.data.hash !== "#/" ? e.data.hash : "")); window.scrollTo({ top: 0, behavior: "smooth" }); }
+});
+
 /* ---------- اختصارات الآيفون ---------- */
 let SCS = null, scCat = "all", scQ = "", scTab = "ready";
 const SC_ORDER = ["واتساب والتواصل", "التحميل والإنترنت", "الصور", "الفيديو والصوت", "البطارية والجهاز", "الإنتاجية والنصوص", "الحياة اليومية", "السيارة والسفر", "الصحة والراحة", "الأمان والطوارئ", "الذكاء الاصطناعي"];
@@ -1225,7 +1242,7 @@ async function renderShortcuts() {
       <a href="/shortcuts/manual" data-link class="${scTab === "manual" ? "on" : ""}" style="text-decoration:none">🛠️ اختصارات يدوية <small>${manualN}</small></a>
     </div>
     <div class="sc-intro glass"><div><b>اختصارات جاهزة لتطبيق «الاختصارات» بالآيفون</b><div class="sub" style="font-size:.88rem">${scTab === "manual" ? "اختصارات تسوّيها بنفسك بدقيقة — كل إجراء مكتوب بالترتيب." : "اختصارات موقّعة من مطوريها — اضغط «احصل على الاختصار» من الآيفون، ينفتح تطبيق الاختصارات ← «إضافة اختصار»."}</div></div>
-    <a class="btn" href="/mini/">🧩 تطبيقات أونلاين</a></div>
+    <a class="btn" href="/online" data-link>🧩 تطبيقات أونلاين</a></div>
     <div class="navsearch" style="display:flex;max-width:none;margin-bottom:12px"><span class="ns-ic">${I.search}</span><input id="scq" placeholder="دوّر على اختصار…" value="${esc(scQ)}" autocomplete="off"></div>
     ${cats.length > 1 ? `<div class="filters" id="scf"><button data-c="all" class="${scCat === "all" ? "on" : ""}">${I.grid} الكل</button>${cats.map((c) => `<button data-c="${esc(c)}" class="${scCat === c ? "on" : ""}">${SC_EMOJI[c] || ""} ${esc(c)}</button>`).join("")}</div>` : ""}
     <div id="scg"></div>

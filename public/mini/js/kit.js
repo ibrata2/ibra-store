@@ -135,6 +135,8 @@ export function seg(options, value, onChange) {
 }
 
 export function fullscreen(content, onClose) {
+  // داخل الموقع على جهاز ما يدعم ملء الشاشة (آيفون): نفتح النسخة المستقلة
+  if (window.IBX_EMBED && !document.fullscreenEnabled) { window.top.location.href = '/mini/' + location.hash; return { el: null, close() {} }; }
   const el = h(`<div class="fs"><button class="icon-btn x" aria-label="إغلاق">${icon('x')}</button></div>`);
   el.append(content);
   const close = () => { el.remove(); document.removeEventListener('keydown', key); try { document.exitFullscreen?.(); } catch {} onClose?.(); };

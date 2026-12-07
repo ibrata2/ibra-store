@@ -200,7 +200,7 @@ select.input option{background:var(--option-bg)}
 .brand b{font-family:var(--head);font-size:1.25rem;letter-spacing:.5px;display:block;line-height:1.1}
 .brand small{color:var(--muted);font-size:.75rem}
 .nav-links{display:flex;gap:4px;margin-inline-start:auto}
-.nav-links a{padding:8px 16px;border-radius:999px;color:var(--muted);font-weight:600;transition:.2s}
+.nav-links a{white-space:nowrap;padding:8px 16px;border-radius:999px;color:var(--muted);font-weight:600;transition:.2s}
 .nav-links a:hover{color:var(--text)}
 .nav-links a.active{color:var(--gold);background:var(--gold-dim)}
 .burger{display:none;background:none;border:1px solid var(--line2);border-radius:12px;width:44px;height:44px;cursor:pointer;color:inherit}

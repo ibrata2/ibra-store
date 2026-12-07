@@ -10,7 +10,8 @@
     { "source": "/requests", "destination": "/index.html" },
     { "source": "/about", "destination": "/index.html" },
     { "source": "/shortcuts/:path*", "destination": "/index.html" },
-    { "source": "/shortcuts", "destination": "/index.html" }
+    { "source": "/shortcuts", "destination": "/index.html" },
+    { "source": "/online", "destination": "/index.html" }
   ],
   "headers": [
     {

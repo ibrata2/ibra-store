@@ -96,9 +96,14 @@ window.addEventListener('hashchange', route);
 
 /* المظهر */
 const THEMES = ['light', 'dark', 'auto'];
+// داخل الموقع: نفس ثيم الموقع الأم (فاتح/داكن حسب لون خلفيته)
+function parentIsDark() {
+  // لون كتابة الموقع: إذا فاتح فالثيم داكن
+  try { const c = getComputedStyle(parent.document.body).color.match(/\d+(\.\d+)?/g).map(Number); return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) > 140; } catch { return false; }
+}
 function applyTheme() {
   const m = localStorage.getItem('ibx.theme') || 'light';
-  const dark = m === 'dark' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const dark = window.IBX_EMBED ? parentIsDark() : m === 'dark' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   $('#themeBtn').innerHTML = icon(m === 'dark' ? 'moon' : m === 'auto' ? 'auto' : 'sun');
   $('#themeBtn').title = { light: 'فاتح', dark: 'داكن', auto: 'حسب الجهاز' }[m];
@@ -111,6 +116,12 @@ $('#themeBtn').onclick = () => {
 };
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 applyTheme();
+if (window.IBX_EMBED) {
+  try { new MutationObserver(() => { setTimeout(applyTheme, 80); setTimeout(applyTheme, 600); }).observe(parent.document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] }); } catch {}
+  const post = () => parent.postMessage({ type: 'mini-height', h: Math.ceil(document.getElementById('view').getBoundingClientRect().bottom + window.scrollY + 24) }, location.origin);
+  new ResizeObserver(post).observe(document.body); addEventListener('load', post); setInterval(post, 1500);
+  addEventListener('hashchange', () => parent.postMessage({ type: 'mini-nav', hash: location.hash }, location.origin));
+}
 
 /* التثبيت */
 let deferred = null;
@@ -120,6 +131,6 @@ function setupInstall() {
   b.classList.remove('hidden');
   b.onclick = async () => { deferred.prompt(); await deferred.userChoice; deferred = null; b.classList.add('hidden'); };
 }
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!window.IBX_EMBED && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 loadConfig().finally(route);
