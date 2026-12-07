@@ -1,5 +1,5 @@
 #define name المصباح
 #define color gray
-#define glyph flashlight
+#define glyph lightbulb
 
 toggleFlashlight()
