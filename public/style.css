@@ -356,3 +356,27 @@ select.input option{background:var(--option-bg)}
 .pager .pg-b.on{background:var(--gold);color:#fff;border-color:var(--gold)}
 .pager .pg-b:disabled{opacity:.4;cursor:default}
 .pager .pg-dots{display:grid;place-items:center;min-width:24px;color:var(--muted)}
+
+/* ===== الصفحة الرئيسية (فهرس) ===== */
+.land-hero{text-align:center;padding:30px 16px 6px}
+.land-hero h1{font-family:var(--head);font-size:clamp(1.6rem,4vw,2.4rem);margin:0 0 8px;background:linear-gradient(90deg,var(--gold),var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.land-hero p{color:var(--muted);max-width:640px;margin:0 auto;line-height:1.9}
+.land-stats{display:flex;justify-content:center;gap:26px;flex-wrap:wrap;margin-top:16px}
+.land-stats span{color:var(--muted);font-size:.85rem}
+.land-stats b{display:block;font-family:var(--head);font-size:1.4rem;color:var(--gold3)}
+.land-h{font-family:var(--head);font-size:1.15rem;margin:26px 2px 12px;padding-inline-start:10px;border-inline-start:4px solid var(--gold)}
+.land-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.land-card{display:flex;align-items:center;gap:14px;padding:16px;background:var(--bg2);border:1px solid var(--line2);border-radius:16px;text-decoration:none;color:var(--text);transition:.15s;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+.land-card:hover{border-color:color-mix(in srgb,var(--gold) 45%,var(--line2));transform:translateY(-2px);box-shadow:0 10px 26px rgba(230,0,18,.1)}
+.lc-ic{width:52px;height:52px;flex:none;display:grid;place-items:center;font-size:1.7rem;border-radius:14px;background:color-mix(in srgb,var(--gold) 10%,transparent)}
+.lc-x{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.lc-x b{font-family:var(--head);font-size:1.05rem}
+.lc-x small{color:var(--muted);font-size:.84rem;line-height:1.5}
+.lc-go{color:var(--muted);opacity:.55;flex:none}
+.lc-go svg{width:20px;height:20px}
+.land-card:hover .lc-go{color:var(--gold3);opacity:1}
+.land-cats{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.land-cat{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;background:var(--bg2);border:1px solid var(--line2);border-radius:11px;text-decoration:none;color:var(--text);font-weight:600;transition:.15s}
+.land-cat svg{width:16px;height:16px;opacity:.8}
+.land-cat span{color:var(--muted);font-size:.8rem;background:var(--bg);padding:1px 8px;border-radius:7px}
+.land-cat:hover{border-color:var(--gold);color:var(--gold3)}

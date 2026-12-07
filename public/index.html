@@ -22,11 +22,11 @@ if(window.top!==window.self){try{window.top.location.replace(location.href);}cat
 <style>
 /* ===== بحث علوي بالشريط ===== */
 .navsearch{display:none;align-items:center;gap:8px;flex:1;max-width:360px;padding:0 14px;height:42px;border-radius:999px;border:1px solid var(--line2);background:var(--input-bg)}
-body.is-home .navsearch{display:flex}
-body.is-home .nav-links{margin-inline-start:0}
+body.is-programs .navsearch{display:flex}
+body.is-programs .nav-links{margin-inline-start:0}
 .navsearch:focus-within{border-color:var(--gold)}
 #layWrap{display:none}
-body.is-home #layWrap{display:block}
+body.is-programs #layWrap{display:block}
 #layMenu{min-width:190px}
 #layMenu button svg{width:18px;height:18px;color:var(--gold);flex:none}
 .navsearch .ns-ic{display:grid;place-items:center;color:var(--gold);flex:none}
@@ -164,10 +164,10 @@ body.is-home #layWrap{display:block}
 .tk-lbl svg{width:16px;height:16px}
 .tk-news{background:linear-gradient(135deg,var(--acc-hi),var(--gold))}
 .tk-apps{background:var(--gold-dim);color:var(--gold3)}
-.tk-track{display:flex;align-items:center;gap:14px;white-space:nowrap;overflow:hidden;flex:1;padding:10px 14px;mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
-.tk-track{animation:tkscroll 40s linear infinite}
-.ticker:hover .tk-track{animation-play-state:paused}
-@keyframes tkscroll{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+.tk-track{overflow:hidden;flex:1;padding:10px 14px;mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+.tk-move{display:inline-flex;align-items:center;gap:14px;white-space:nowrap;width:max-content;will-change:transform;animation:tkscroll 42s linear infinite}
+.ticker:hover .tk-move{animation-play-state:paused}
+@keyframes tkscroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .vitem{padding:12px 0;border-top:1px solid var(--line2)}.vitem:first-child{border-top:none;padding-top:0}
 .vhead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 .vtag{font-size:.8rem;color:var(--muted)}
@@ -192,7 +192,7 @@ body.is-home #layWrap{display:block}
 .tk-item .tk-name{font-weight:800}
 .tk-item .tk-sub{color:var(--muted);font-weight:600}
 .tk-dot{color:var(--gold);opacity:.6}
-@media(max-width:600px){.tk-track{animation-duration:26s}}
+@media(max-width:600px){.tk-move{animation-duration:30s}}
 
 /* ===== شبكة الأخبار ===== */
 .news-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
@@ -442,9 +442,11 @@ body.is-home #layWrap{display:block}
     </a>
     <nav class="nav-links" id="navLinks">
       <a href="/" data-link data-nav="home">الرئيسية</a>
-      <a href="/shortcuts" data-link data-nav="shortcuts">⚡ اختصارات الآيفون</a>
+      <a href="/programs" data-link data-nav="programs">البرامج</a>
       <a href="/online" data-link data-nav="online">🧩 تطبيقات أونلاين</a>
+      <a href="/shortcuts" data-link data-nav="shortcuts">⚡ اختصارات الآيفون</a>
       <a href="/news" data-link data-nav="news">الأخبار التقنية</a>
+      <a href="/jamii/" data-nav="jamii">🎓 جامعي</a>
       <a href="/requests" data-link data-nav="requests">طلبات التطبيقات</a>
       <a href="/about" data-link data-nav="about">عن المطور</a>
     </nav>
@@ -547,7 +549,7 @@ function drawLayMenu() {
   btn.innerHTML = I.layout;
   drawLayMenu();
   btn.onclick = (e) => { e.stopPropagation(); m.classList.toggle("open"); drawLayMenu(); };
-  m.onclick = (e) => { const b = e.target.closest("[data-layout]"); if (!b) return; state.layout = b.dataset.layout; try { localStorage.setItem("ib_layout", state.layout); } catch {} m.classList.remove("open"); if (location.pathname === "/") renderHome(); };
+  m.onclick = (e) => { const b = e.target.closest("[data-layout]"); if (!b) return; state.layout = b.dataset.layout; try { localStorage.setItem("ib_layout", state.layout); } catch {} m.classList.remove("open"); if (location.pathname.startsWith("/programs")) renderPrograms(); };
   document.addEventListener("click", (e) => { if (!m.contains(e.target) && e.target !== btn) m.classList.remove("open"); });
 })();
 
@@ -573,13 +575,14 @@ function setMeta(title, desc, kw) {
 async function route() {
   $("#navLinks").classList.remove("open");
   const p = decodeURI(location.pathname);
-  const nav = p.startsWith("/online") ? "online" : p.startsWith("/shortcuts") ? "shortcuts" : p.startsWith("/requests") ? "requests" : p.startsWith("/about") ? "about" : p.startsWith("/news") ? "news" : p.startsWith("/app/") ? "" : "home";
+  const nav = p.startsWith("/online") ? "online" : p.startsWith("/programs") ? "programs" : p.startsWith("/app/") ? "programs" : p.startsWith("/shortcuts") ? "shortcuts" : p.startsWith("/requests") ? "requests" : p.startsWith("/about") ? "about" : p.startsWith("/news") ? "news" : "home";
   document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("active", a.dataset.nav === nav));
-  document.body.classList.toggle("is-home", nav === "home");
-  if (nav !== "home") homeDraw = null;
+  document.body.classList.toggle("is-programs", nav === "programs");
+  if (nav !== "programs") homeDraw = null;
   try {
     if (p.startsWith("/app/")) return await renderApp(p.slice(5));
     if (p.startsWith("/online")) return renderOnline();
+    if (p.startsWith("/programs")) return await renderPrograms();
     if (p === "/shortcuts/manual") { scTab = "manual"; scCat = "all"; return await renderShortcuts(); }
     if (p.startsWith("/shortcuts/")) return await renderShortcut(p.slice(11));
     if (p.startsWith("/shortcuts")) { scTab = "ready"; return await renderShortcuts(); }
@@ -587,7 +590,7 @@ async function route() {
     if (p.startsWith("/news")) return await renderNews();
     if (p.startsWith("/requests")) return await renderRequests();
     if (p.startsWith("/about")) return await renderAbout();
-    return await renderHome();
+    return await renderLanding();
   } catch (e) {
     view.innerHTML = `<div class="empty"><div class="big">⚠️</div>${esc(e.message)}<br><br><a class="btn" href="/" data-link>الرئيسية</a></div>`;
   }
@@ -678,8 +681,39 @@ const cardPost = (a, i = 0) => {
   </article>`;
 };
 
-async function renderHome() {
+async function renderLanding() {
   setMeta(`${S.siteName} — ${S.siteSubtitle}`, S.heroText);
+  if (!APPS) view.innerHTML = '<div class="spinner"></div>';
+  const apps = await loadApps();
+  const catCount = {}; for (const a of apps) for (const c of appCats(a)) catCount[c] = (catCount[c] || 0) + 1;
+  const cats = Object.keys(catCount);
+  const totalDl = apps.reduce((s, a) => s + (a.downloads || 0), 0);
+  const sec = [
+    { href: "/programs", ext: 0, ic: "💠", t: "البرامج", d: `${apps.length} برنامج وتطبيق لكل الأجهزة` },
+    { href: "/online", ext: 0, ic: "🧩", t: "تطبيقات أونلاين", d: "أدوات تشتغل مباشرة بالمتصفح" },
+    { href: "/shortcuts", ext: 0, ic: "⚡", t: "اختصارات الآيفون", d: "اختصارات جاهزة لآيفونك" },
+    { href: "/news", ext: 0, ic: "📰", t: "الأخبار التقنية", d: "آخر أخبار التقنية بالعربي" },
+    { href: "/jamii/", ext: 1, ic: "🎓", t: "ابرا جامعي", d: "أدوات الطالب الجامعي" },
+    { href: "/requests", ext: 0, ic: "📨", t: "طلبات التطبيقات", d: "اطلب برنامج أو تطبيق تريده" },
+    { href: "/about", ext: 0, ic: "👤", t: "عن المطور", d: "إبراهيم الخزرجي" },
+  ];
+  view.innerHTML = `
+    <section class="land-hero">
+      <h1>${esc(S.heroTitle || S.siteName)}</h1>
+      <p>${esc(S.heroText || S.siteSubtitle || "")}</p>
+      <div class="land-stats"><span><b>${fmtNum(apps.length)}</b> برنامج</span><span><b>${fmtNum(totalDl)}+</b> تحميل</span><span><b>${cats.length}</b> قسم</span></div>
+    </section>
+    <h2 class="land-h">أقسام الموقع</h2>
+    <div class="land-grid">
+      ${sec.map((s) => `<a class="land-card" href="${s.href}" ${s.ext ? "" : "data-link"}><span class="lc-ic">${s.ic}</span><span class="lc-x"><b>${esc(s.t)}</b><small>${esc(s.d)}</small></span><span class="lc-go">${I.chevL || "‹"}</span></a>`).join("")}
+    </div>
+    ${cats.length ? `<h2 class="land-h">تصفّح البرامج حسب القسم</h2>
+    <div class="land-cats">${cats.map((c) => `<a class="land-cat" data-link href="/programs?cat=${encodeURIComponent(c)}">${catIcon(c)}<b>${esc(c)}</b><span>${catCount[c]}</span></a>`).join("")}</div>` : ""}
+  `;
+}
+
+async function renderPrograms() {
+  setMeta(`البرامج — ${S.siteName}`, S.heroText);
   if (!APPS) view.innerHTML = '<div class="spinner"></div>';
   const apps = await loadApps();
   const totalDl = apps.reduce((s, a) => s + (a.downloads || 0), 0);
@@ -687,6 +721,7 @@ async function renderHome() {
   const catCount = {};
   for (const a of apps) for (const c of appCats(a)) catCount[c] = (catCount[c] || 0) + 1;
   const cats = Object.keys(catCount);
+  try { const qc = new URLSearchParams(location.search).get("cat"); if (qc && cats.includes(qc)) state.cat = qc; } catch {}
   const recent = [...apps].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).slice(0, 5);
   if (!state.view) { let v = null; try { v = localStorage.getItem("ib_view"); } catch {} state.view = v || S.view || "grid"; }
   if (!state.layout) { let l = null; try { l = localStorage.getItem("ib_layout"); } catch {} state.layout = l || S.layout || "mag"; }
@@ -1484,8 +1519,8 @@ async function mountTickers() {
   const newsRow = news.length ? tile(fill(news.slice(0, 15)).map((n) => `<a class="tk-item" data-news="${esc(n.slug)}">${esc(n.title)}</a>`)) : "<span class='tk-item'>قريباً…</span>";
   const appsRow = recent.length ? tile(fill(recent).map((a) => { const d = (a.tagline || a.description || "").replace(/\s+/g, " ").trim().slice(0, 70); return `<a class="tk-item" data-app="${esc(a.slug)}"><bdi class="tk-name">${esc(a.name)}</bdi>${d ? ` — <span class="tk-sub">${esc(d)}</span>` : ""}</a>`; })) : "<span class='tk-item'>قريباً…</span>";
   host.innerHTML = `<div class="wrap"><div class="ticker-wrap">
-    <div class="ticker"><span class="tk-lbl tk-news">${I.fire} أخبار</span><div class="tk-track">${newsRow}</div></div>
-    <div class="ticker"><span class="tk-lbl tk-apps">${I.download} برامج جديدة</span><div class="tk-track">${appsRow}</div></div>
+    <div class="ticker"><span class="tk-lbl tk-news">${I.fire} أخبار</span><div class="tk-track"><div class="tk-move">${newsRow}</div></div></div>
+    <div class="ticker"><span class="tk-lbl tk-apps">${I.download} برامج جديدة</span><div class="tk-track"><div class="tk-move">${appsRow}</div></div></div>
   </div></div>`;
   host.onclick = (e) => {
     const n = e.target.closest("[data-news]"); if (n) return go("/news/" + encodeURIComponent(n.dataset.news));
