@@ -401,6 +401,11 @@ body.is-home #layWrap{display:block}
 .sc-tile .sc-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:1.7rem;overflow:hidden}
 .sc-tile .sc-ic img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.18))}
 .sc-tile .sc-get{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.25);display:grid;place-items:center;flex:none}
+.sc-stat{margin-top:12px;padding:10px 14px;border-radius:14px;font-size:.88rem;line-height:1.8;background:rgba(127,127,127,.12);border:1px solid rgba(127,127,127,.2)}
+.sc-stat.ok{background:rgba(52,199,89,.12);border-color:rgba(52,199,89,.4)}
+.sc-stat.bad{background:rgba(255,59,48,.12);border-color:rgba(255,59,48,.4)}
+.sc-stat.wait{background:rgba(255,159,10,.12);border-color:rgba(255,159,10,.4)}
+.sc-stat small{opacity:.75}
 .sc-tile .sc-get svg{width:18px;height:18px}
 .sc-tile b{font-family:var(--head);font-size:1.12rem;line-height:1.3;text-shadow:0 1px 2px rgba(0,0,0,.15)}
 .sc-tile small{opacity:.88;font-size:.8rem;display:block;line-height:1.4;margin-top:2px}
@@ -1305,8 +1310,10 @@ async function renderShortcut(slug) {
         ${x.author ? `<p class="sub" style="margin:-6px 0 12px;font-size:.88rem">👨‍💻 المطوّر: ${scAuthor(x)}${x.original ? ` · الاسم الأصلي: <span dir="ltr">${esc(x.original)}</span>` : ""}</p>` : ""}
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
           ${x.link ? `<button class="btn gold" id="scGet">${I.download} احصل على الاختصار</button>` : `<button class="btn gold" id="scHow">🛠️ طريقة الصنع</button>`}
+          ${x.link ? `<button class="btn" id="scChk">🔍 فحص النسخة</button>` : ""}
           <button class="btn" id="scShare">${I.share} مشاركة</button>
         </div>
+        ${x.link ? `<div id="scStat" class="sc-stat"></div>` : ""}
         <div class="sub" style="margin-top:10px;font-size:.85rem">${x.category ? `<span class="chip gold">${esc(x.category)}</span> ` : ""}${x.kind === "automation" ? '<span class="chip">أتمتة تلقائية</span> ' : ""}${x.requires ? `يحتاج: ${esc(x.requires)}` : ""}${x.link ? ` · ${fmtNum(x.gets || 0)} تحميل` : ""}</div>
       </div>
     </div>
@@ -1332,6 +1339,23 @@ async function renderShortcut(slug) {
     try { const r = await api(`/shortcuts/${x.id}/get`, { method: "POST" }); link = r.link || link; x.gets = r.gets; } catch {}
     location.href = link;
   };
+  const scStat = (c, loading) => {
+    const el = $("#scStat"); if (!el) return;
+    if (loading) { el.className = "sc-stat wait"; el.innerHTML = "⏳ جاري فحص النسخة من iCloud…"; return; }
+    if (!c) { el.className = "sc-stat"; el.innerHTML = "حالة الاختصار: ما انفحص بعد — اضغط «فحص النسخة»"; return; }
+    const d = (t) => { try { return new Date(t).toLocaleDateString("ar-IQ", { year: "numeric", month: "short", day: "numeric" }); } catch { return ""; } };
+    const ic = c.ok ? "✅" : c.msg && /وصل/.test(c.msg) ? "⚠️" : "❌";
+    el.className = "sc-stat " + (c.ok ? "ok" : ic === "⚠️" ? "wait" : "bad");
+    el.innerHTML = `<b>${ic} حالة الاختصار: ${c.ok ? "شغّال" : ic === "⚠️" ? "غير معروف" : "مو شغّال"}</b> — ${esc(c.msg || "")}<br><small>آخر فحص: ${d(c.at)}${c.modified ? " · آخر تحديث من المطوّر: " + d(c.modified) : ""}</small>`;
+  };
+  if ($("#scChk")) {
+    scStat(x.check);
+    $("#scChk").onclick = async () => {
+      const b = $("#scChk"); b.disabled = true; scStat(null, true);
+      try { x.check = await api(`/shortcuts/${x.id}/check`, { method: "POST" }); } catch { x.check = { at: new Date().toISOString(), ok: false, msg: "ما كدرت أوصل للخادم هسه" }; }
+      scStat(x.check); b.disabled = false;
+    };
+  }
   $("#scShare").onclick = async () => { if (navigator.share) { try { await navigator.share({ title: x.name, text: x.tagline || x.name, url }); } catch {} } else { copy(url); toast("انتسخ الرابط ✔"); } };
   const qc = $("#scQR");
   if (qc) {

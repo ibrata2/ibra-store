@@ -156,6 +156,7 @@ function normalizeSC(input, old = {}) {
     published: input.published !== false && (!!icloudId(link) || (Array.isArray(input.actions) && input.actions.length > 0)),
     featured: !!input.featured,
     gets: old.gets || 0,
+    check: old.check || null,
     createdAt: old.createdAt || now(),
     updatedAt: now(),
   };
@@ -206,6 +207,91 @@ function normalizeMini(b) {
     hidden: !!c.hidden, order: Number.isFinite(+c.order) ? +c.order : undefined,
   })).filter((c) => c.name && c.url);
   return { items, custom, updatedAt: now() };
+}
+/* ---------- محمّل الفيديو: TikTok عن طريق tikwm، وباقي المواقع عن طريق خوادم cobalt المجتمعية ---------- */
+const DL_SITES = [
+  ["youtube", /(youtube\.com|youtu\.be)/i, "يوتيوب"], ["tiktok", /tiktok\.com/i, "تيك توك"], ["instagram", /instagram\.com/i, "انستغرام"],
+  ["facebook", /(facebook\.com|fb\.watch)/i, "فيسبوك"], ["twitter", /(twitter\.com|x\.com)/i, "إكس"], ["snapchat", /snapchat\.com/i, "سناب شات"],
+  ["pinterest", /(pinterest\.|pin\.it)/i, "بنترست"], ["reddit", /reddit\.com/i, "ريديت"], ["vimeo", /vimeo\.com/i, "فيميو"],
+  ["soundcloud", /soundcloud\.com/i, "ساوند كلاود"], ["twitch", /twitch\.tv/i, "تويتش"], ["dailymotion", /dailymotion\.com/i, "ديلي موشن"],
+  ["bilibili", /bilibili\./i, "بيلي بيلي"], ["tumblr", /tumblr\.com/i, "تمبلر"], ["streamable", /streamable\.com/i, "ستريمبل"], ["vk", /vk\.com/i, "VK"],
+];
+const dlSite = (u) => DL_SITES.find(([, re]) => re.test(u)) || ["other", null, "رابط"];
+const withTimeout = (ms) => { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); return { signal: c.signal, done: () => clearTimeout(t) }; };
+async function cobaltInstances() {
+  const cache = await getJSON("data", "cobaltInst", null);
+  if (cache && Date.now() - cache.at < 6 * 3600e3 && cache.list?.length) return cache.list;
+  let list = [];
+  try {
+    const t = withTimeout(4000);
+    const r = await fetch("https://instances.cobalt.best/api/instances.json", { signal: t.signal, headers: { "user-agent": "IBRA-PROGRAM/1.0 (+https://ibraprogram.netlify.app)" } }); t.done();
+    const j = await r.json();
+    list = (Array.isArray(j) ? j : []).filter((i) => i.online?.api && i.api && parseInt(String(i.version || "0"), 10) >= 10)
+      .sort((a, b) => (b.score || 0) - (a.score || 0)).map((i) => `${i.protocol || "https"}://${i.api}`.replace(/\/$/, ""));
+  } catch {}
+  list = [...new Set(list)].slice(0, 20);
+  if (list.length) await setJSON("data", "cobaltInst", { at: Date.now(), list, bad: {} });
+  return list.length ? list : cache?.list || [];
+}
+async function cobaltRun(url, opts, budgetMs = 8500) {
+  const t0 = Date.now(), list = await cobaltInstances(), tried = [];
+  for (const base of list) {
+    const left = budgetMs - (Date.now() - t0); if (left < 1200) break;
+    const t = withTimeout(Math.min(4500, left));
+    try {
+      const r = await fetch(base + "/", { method: "POST", signal: t.signal, headers: { accept: "application/json", "content-type": "application/json", "user-agent": "IBRA-PROGRAM/1.0" }, body: JSON.stringify({ url, ...opts }) });
+      t.done();
+      const j = await r.json().catch(() => null);
+      if (j && ["tunnel", "redirect", "picker", "local-processing"].includes(j.status)) return { ...j, instance: base };
+      tried.push(j?.error?.code || r.status);
+      // أخطاء الرابط نفسه (مو الخادم) ما تحتاج نجرب خادم ثاني
+      if (/link\.(invalid|unsupported)|content\.(video\.(unavailable|private|age)|post\.(unavailable|private))|fetch\.empty/.test(j?.error?.code || "")) return { status: "error", code: j.error.code };
+    } catch (e) { t.done(); tried.push(e.name === "AbortError" ? "timeout" : "net"); }
+  }
+  return { status: "error", code: "no-instance", tried };
+}
+async function tikwm(url) {
+  const t = withTimeout(6000);
+  try {
+    const r = await fetch("https://www.tikwm.com/api/?hd=1&url=" + encodeURIComponent(url), { signal: t.signal, headers: { "user-agent": "IBRA-PROGRAM/1.0" } }); t.done();
+    const j = await r.json(); if (j.code !== 0 || !j.data) return null;
+    const d = j.data, abs = (u) => (!u ? "" : /^https?:/.test(u) ? u : "https://www.tikwm.com" + u);
+    return { title: d.title || "", thumb: abs(d.cover), duration: d.duration, author: d.author?.nickname || "", images: (d.images || []).map(abs),
+      options: [
+        d.hdplay && { id: "hd", label: "فيديو HD بدون علامة", kind: "video", size: d.hd_size, url: abs(d.hdplay) },
+        d.play && { id: "sd", label: "فيديو عادي بدون علامة", kind: "video", size: d.size, url: abs(d.play) },
+        d.wmplay && { id: "wm", label: "فيديو مع العلامة المائية", kind: "video", size: d.wm_size, url: abs(d.wmplay) },
+        d.music && { id: "mp3", label: "الصوت MP3", kind: "audio", url: abs(d.music) },
+      ].filter(Boolean) };
+  } catch { t.done(); return null; }
+}
+async function oembed(kind, url) {
+  const ep = { youtube: "https://www.youtube.com/oembed?format=json&url=", vimeo: "https://vimeo.com/api/oembed.json?url=", soundcloud: "https://soundcloud.com/oembed?format=json&url=" }[kind];
+  if (!ep) return null;
+  const t = withTimeout(3000);
+  try { const r = await fetch(ep + encodeURIComponent(url), { signal: t.signal }); t.done(); if (!r.ok) return null; const j = await r.json(); return { title: j.title || "", thumb: j.thumbnail_url || "", author: j.author_name || "" }; } catch { t.done(); return null; }
+}
+const DL_ERR = {
+  "no-instance": "خوادم التحميل مشغولة هسه — جرّب بعد شوية",
+  "error.api.link.invalid": "الرابط مو صحيح", "error.api.link.unsupported": "هذا الموقع غير مدعوم",
+  "error.api.content.video.unavailable": "الفيديو غير متوفر أو محذوف", "error.api.content.video.private": "الفيديو خاص",
+  "error.api.content.video.age": "الفيديو مقيّد بالعمر", "error.api.content.post.private": "المنشور خاص", "error.api.content.post.unavailable": "المنشور غير متوفر",
+  "error.api.fetch.empty": "ماكو فيديو بهذا الرابط",
+};
+
+/* ---------- فحص رابط اختصار iCloud ---------- */
+async function checkShortcut(x) {
+  const out = { at: now(), ok: false };
+  if (!x.icloudId) return { ...out, msg: "ماكو رابط iCloud" };
+  const t = withTimeout(6000);
+  try {
+    const r = await fetch(`https://www.icloud.com/shortcuts/api/records/${x.icloudId}`, { signal: t.signal, headers: { accept: "application/json" } }); t.done();
+    if (r.status === 404 || r.status === 500) return { ...out, msg: "الرابط محذوف أو منتهي" };
+    if (!r.ok) return { ...out, ok: null, msg: "ما كدرت أوصل لـ iCloud هسه" };
+    const j = await r.json(), f = j.fields || {};
+    const signed = f.signingStatus?.value === "APPROVED";
+    return { ...out, ok: signed && !j.deleted, signed, name: f.name?.value || "", modified: j.modified?.timestamp ? new Date(j.modified.timestamp).toISOString() : "", msg: signed ? "شغّال وموقّع من أبل" : "الرابط موجود بس مو موقّع" };
+  } catch { t.done(); return { ...out, ok: null, msg: "ما كدرت أوصل لـ iCloud هسه" }; }
 }
 const publicNews = (n) => { const { ...r } = n; return r; };
 const bagdadDay = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10); // تاريخ بغداد
@@ -513,6 +599,38 @@ export default async (req, context) => {
       }
       return json({ error: "no-service" }, 502);
     }
+    /* ===== محمّل الفيديو ===== */
+    if (path === "/dl/probe" && m === "POST") {
+      const url = clean(body.url, 600); if (!/^https?:\/\//i.test(url)) return err("حط رابط صحيح");
+      const [kind, , label] = dlSite(url);
+      if (kind === "tiktok") { const t = await tikwm(url); if (t) return json({ kind, label, ...t, ok: true, via: "tikwm" }); }
+      const meta = (await oembed(kind, url)) || {};
+      const test = await cobaltRun(url, { videoQuality: "720", downloadMode: "auto", youtubeVideoCodec: "h264" }, 8000);
+      if (test.status === "error") return json({ kind, label, ...meta, ok: false, msg: DL_ERR[test.code] || DL_ERR["error.api." + test.code] || "ما كدرت أجيب هذا الرابط", code: test.code });
+      const Q = kind === "youtube" ? ["2160", "1440", "1080", "720", "480", "360", "240", "144"] : ["max", "1080", "720", "480"];
+      const options = test.status === "picker"
+        ? test.picker.map((p, i) => ({ id: "p" + i, label: (p.type === "photo" ? "صورة " : "فيديو ") + (i + 1), kind: p.type === "photo" ? "photo" : "video", url: p.url, thumb: p.thumb || "" }))
+        : Q.map((q) => ({ id: q, label: q === "max" ? "أعلى جودة متوفرة" : q + "p" + (q === "2160" ? " (4K)" : q === "1440" ? " (2K)" : ""), kind: "video", q }));
+      if (test.status !== "picker" || test.audio) options.push({ id: "mp3", label: "الصوت فقط MP3", kind: "audio", q: "mp3" });
+      return json({ kind, label, ...meta, ok: true, options, filename: test.filename || "" });
+    }
+    if (path === "/dl/get" && m === "POST") {
+      const url = clean(body.url, 600), q = clean(body.q, 10); if (!/^https?:\/\//i.test(url)) return err("حط رابط صحيح");
+      const audio = q === "mp3", h = parseInt(q, 10);
+      const opts = audio ? { downloadMode: "audio", audioFormat: "mp3", audioBitrate: "320" } : { downloadMode: "auto", videoQuality: q === "max" || !h ? "max" : String(h), youtubeVideoCodec: h > 1080 || q === "max" ? "vp9" : "h264" };
+      const r = await cobaltRun(url, { ...opts, filenameStyle: "pretty" });
+      if (r.status === "error") return json({ ok: false, msg: DL_ERR[r.code] || DL_ERR["error.api." + r.code] || "ما كدرت أحمّل هذا الرابط" });
+      if (r.status === "picker") return json({ ok: true, picker: r.picker.map((p) => ({ url: p.url, type: p.type, thumb: p.thumb || "" })) });
+      return json({ ok: true, url: r.url, filename: r.filename || "" });
+    }
+    /* فحص نسخة الاختصار (رابط iCloud شغال وموقّع؟) */
+    if ((mm = path.match(/^\/shortcuts\/([^/]+)\/check$/)) && (m === "POST" || m === "GET")) {
+      const list = await loadSC(); const x = list.find((y) => y.id === mm[1] && y.published);
+      if (!x) return err("الاختصار غير موجود", 404);
+      if (x.check && Date.now() - Date.parse(x.check.at) < 10 * 60e3) return json(x.check);
+      x.check = await checkShortcut(x); await saveSC(list); return json(x.check);
+    }
+
     /* ===== اختصارات الآيفون ===== */
     if (path === "/shortcuts" && m === "GET") {
       const list = (await loadSC()).filter((x) => x.published);
@@ -856,6 +974,15 @@ export default async (req, context) => {
       if (path === "/admin/mini-config" && m === "GET") return json(await loadMini());
       if (path === "/admin/mini-config" && m === "PUT") { const v = normalizeMini(body); await setJSON("data", "miniCfg", v); return json(v); }
       /* ===== إدارة اختصارات الآيفون ===== */
+      if (path === "/admin/shortcuts/check-all" && m === "POST") {
+        const list = await loadSC(); const off = Math.max(0, +body.offset || 0);
+        const part = list.filter((x) => x.icloudId).slice(off, off + 8);
+        await Promise.all(part.map(async (x) => { x.check = await checkShortcut(x); }));
+        await saveSC(list);
+        const total = list.filter((x) => x.icloudId).length;
+        return json({ done: off + part.length, total, bad: list.filter((x) => x.check && x.check.ok === false).map((x) => x.name) });
+      }
+
       if (path === "/admin/shortcuts" && m === "GET") return json(await loadSC());
       if (path === "/admin/shortcuts/icloud" && m === "POST") {
         try { return json(await icloudMeta(body.url)); } catch (e) { return err(e.message); }

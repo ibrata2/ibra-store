@@ -1025,7 +1025,7 @@ function listShortcuts() {
   if (SCS.some((x) => x.icloudId && !x.icon && !x.iconTried)) setTimeout(fetchScIcons, 300);
   const gets = SCS.reduce((t, x) => t + (x.gets || 0), 0);
   main.innerHTML = `
-    <div class="topbar"><h1>اختصارات الآيفون</h1><span class="sp"></span><a class="btn" href="/shortcuts" target="_blank">${I.eye} الصفحة</a><button class="btn" id="bulkSc">${I.link} لصق روابط كثيرة</button><button class="btn gold" id="newSc">${I.plus} اختصار جديد</button></div>
+    <div class="topbar"><h1>اختصارات الآيفون</h1><span class="sp"></span><a class="btn" href="/shortcuts" target="_blank">${I.eye} الصفحة</a><button class="btn" id="chkSc">🔍 فحص الكل</button><button class="btn" id="bulkSc">${I.link} لصق روابط كثيرة</button><button class="btn gold" id="newSc">${I.plus} اختصار جديد</button></div>
     ${(() => { const left = SCS.filter((x) => !x.link && x.kind !== "automation"); return left.length ? `<div class="glass" style="padding:12px 18px;margin-bottom:14px"><b>باقي بدون رابط iCloud (${left.length}):</b> <span class="sub">${left.map((x) => esc(x.name)).join(" · ")}</span></div>` : ""; })()}
     <div class="glass" style="padding:14px 18px;margin-bottom:14px;line-height:1.9">
       <b>شلون تضيف اختصار؟</b> بالآيفون افتح تطبيق الاختصارات ← اضغط مطولاً على الاختصار ← <b>مشاركة</b> ← <b>نسخ رابط iCloud</b>.
@@ -1037,6 +1037,7 @@ function listShortcuts() {
         ${scTileA(x)}
         <div class="nm" style="flex:1"><b>${esc(x.name)}</b><small>${esc(x.category || "")} · ${x.link ? fmtNum(x.gets || 0) + " تحميل" : "يدوي (خطوات فقط)"}${x.author ? " · " + esc(x.author) : ""}</small></div>
         <div class="acts">
+          ${x.check ? `<span class="chip" title="${esc(x.check.msg || "")} — ${esc((x.check.at || "").slice(0, 10))}" style="${x.check.ok ? "color:#34c759" : "color:#ff453a"}">${x.check.ok ? "✅ شغّال" : "❌ " + esc(x.check.msg || "مو شغّال")}</span>` : x.link ? '<span class="chip">غير مفحوص</span>' : ""}
           ${x.featured ? '<span class="chip gold">مميز</span>' : ""}${x.published ? "" : '<span class="chip pill-off">مخفي</span>'}
           <a class="btn sm" href="/shortcuts/${encodeURIComponent(x.slug)}" target="_blank">${I.eye}</a>
           <button class="btn sm" data-edit="${x.id}">${I.edit} تعديل</button>
@@ -1044,6 +1045,18 @@ function listShortcuts() {
         </div>
       </div>`).join("") : '<div class="empty glass"><div class="big">⚡</div>ماكو اختصارات بعد — اضغط «اختصار جديد» والصق رابط iCloud</div>'}</div>`;
   $("#newSc").onclick = () => editShortcut(null);
+  $("#chkSc").onclick = async () => {
+    const b = $("#chkSc"); b.disabled = true; let offset = 0, bad = [];
+    try {
+      for (let i = 0; i < 40; i++) {
+        const r = await api("/admin/shortcuts/check-all", { method: "POST", body: { offset } });
+        bad = r.bad || []; offset = r.done; b.textContent = `⏳ ${r.done}/${r.total}`;
+        if (r.done >= r.total) break;
+      }
+      SCS = await api("/admin/shortcuts"); listShortcuts();
+      toast(bad.length ? `انفحصت — ${bad.length} مو شغّالة: ${bad.join("، ")}` : "انفحصت كلها ✔ كلها شغّالة", !!bad.length);
+    } catch (er) { toast(er.message, true); b.disabled = false; b.textContent = "🔍 فحص الكل"; }
+  };
   $("#bulkSc").onclick = () => {
     main.innerHTML = `<div class="topbar"><button class="btn sm ghost" id="back">→ رجوع</button><h1>لصق روابط كثيرة</h1></div>
       <div class="sec glass"><p class="sub" style="margin-top:0;line-height:1.9">الصق روابط iCloud للاختصارات اللي سويتها بآيفونك — كل رابط بسطر. إذا سمّيت الاختصار بالآيفون نفس اسمه بالموقع، الرابط ينحط عليه تلقائياً. وتكدر تكتب: <b>الاسم | الرابط</b></p>

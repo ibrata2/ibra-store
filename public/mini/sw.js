@@ -1,5 +1,5 @@
 // حفظ ملفات التطبيقات الأونلاين حتى تفتح بسرعة وتشتغل بدون إنترنت
-const CACHE = 'ibra-mini-v1';
+const CACHE = 'ibra-mini-v2';
 const CORE = ['./', 'index.html', 'css/app.css?v=1', 'js/app.js?v=1', 'js/kit.js', 'img/icon-192.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
