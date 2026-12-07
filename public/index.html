@@ -164,10 +164,10 @@ body.is-home #layWrap{display:block}
 .tk-lbl svg{width:16px;height:16px}
 .tk-news{background:linear-gradient(135deg,var(--acc-hi),var(--gold))}
 .tk-apps{background:var(--gold-dim);color:var(--gold3)}
-.tk-track{display:flex;align-items:center;gap:14px;white-space:nowrap;overflow:hidden;flex:1;padding:10px 14px;mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
-.tk-track{animation:tkscroll 40s linear infinite}
-.ticker:hover .tk-track{animation-play-state:paused}
-@keyframes tkscroll{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+.tk-track{overflow:hidden;flex:1;padding:10px 14px;mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+.tk-move{display:inline-flex;align-items:center;gap:14px;white-space:nowrap;width:max-content;will-change:transform;animation:tkscroll 42s linear infinite}
+.ticker:hover .tk-move{animation-play-state:paused}
+@keyframes tkscroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .vitem{padding:12px 0;border-top:1px solid var(--line2)}.vitem:first-child{border-top:none;padding-top:0}
 .vhead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 .vtag{font-size:.8rem;color:var(--muted)}
@@ -192,7 +192,7 @@ body.is-home #layWrap{display:block}
 .tk-item .tk-name{font-weight:800}
 .tk-item .tk-sub{color:var(--muted);font-weight:600}
 .tk-dot{color:var(--gold);opacity:.6}
-@media(max-width:600px){.tk-track{animation-duration:26s}}
+@media(max-width:600px){.tk-move{animation-duration:30s}}
 
 /* ===== شبكة الأخبار ===== */
 .news-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
@@ -1484,8 +1484,8 @@ async function mountTickers() {
   const newsRow = news.length ? tile(fill(news.slice(0, 15)).map((n) => `<a class="tk-item" data-news="${esc(n.slug)}">${esc(n.title)}</a>`)) : "<span class='tk-item'>قريباً…</span>";
   const appsRow = recent.length ? tile(fill(recent).map((a) => { const d = (a.tagline || a.description || "").replace(/\s+/g, " ").trim().slice(0, 70); return `<a class="tk-item" data-app="${esc(a.slug)}"><bdi class="tk-name">${esc(a.name)}</bdi>${d ? ` — <span class="tk-sub">${esc(d)}</span>` : ""}</a>`; })) : "<span class='tk-item'>قريباً…</span>";
   host.innerHTML = `<div class="wrap"><div class="ticker-wrap">
-    <div class="ticker"><span class="tk-lbl tk-news">${I.fire} أخبار</span><div class="tk-track">${newsRow}</div></div>
-    <div class="ticker"><span class="tk-lbl tk-apps">${I.download} برامج جديدة</span><div class="tk-track">${appsRow}</div></div>
+    <div class="ticker"><span class="tk-lbl tk-news">${I.fire} أخبار</span><div class="tk-track"><div class="tk-move">${newsRow}</div></div></div>
+    <div class="ticker"><span class="tk-lbl tk-apps">${I.download} برامج جديدة</span><div class="tk-track"><div class="tk-move">${appsRow}</div></div></div>
   </div></div>`;
   host.onclick = (e) => {
     const n = e.target.closest("[data-news]"); if (n) return go("/news/" + encodeURIComponent(n.dataset.news));
