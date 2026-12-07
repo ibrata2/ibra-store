@@ -18,8 +18,19 @@ async function loadConfig() {
 }
 const view = $('#view');
 
+/* مشاركة تطبيق أونلاين: شرح + رابط مباشر يفتح نفس التطبيق داخل الموقع */
+function shareApp(t) {
+  if (!t) return;
+  const url = (t.custom && /^https?:/i.test(t.url || '') && !t.url.startsWith(location.origin)) ? t.url : location.origin + '/online#/' + t.id;
+  const text = `${t.name} — ${t.d}`;
+  if (navigator.share) { navigator.share({ title: t.name + ' — IBRA', text, url }).catch(() => {}); return; }
+  try { navigator.clipboard.writeText(text + '\n' + url); toast('اننسخ الرابط والشرح ✓'); }
+  catch { prompt('انسخ الرابط:', url); }
+}
+
 function card(t, i) {
-  return `<button class="tcard" style="--c:${t.c};animation-delay:${Math.min(i, 14) * 30}ms" data-id="${t.id}">
+  return `<button class="tcard" style="--c:${t.c};position:relative;animation-delay:${Math.min(i, 14) * 30}ms" data-id="${t.id}">
+    <span class="tshare" data-share="${t.id}" role="button" title="مشاركة التطبيق" aria-label="مشاركة">${icon('share')}</span>
     <span class="ti">${t.e}</span>
     <span><h3>${esc(t.name)}</h3><p>${esc(t.d)}</p>
     <span class="tags">${t.custom ? '<span class="tag">رابط</span>' : t.off ? '<span class="tag off">بدون نت</span>' : '<span class="tag">يحتاج نت</span>'}</span></span></button>`;
@@ -48,7 +59,9 @@ function renderHome() {
   draw();
   $('#q').oninput = (e) => { q = e.target.value; draw(); };
   $('#chips').onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; cat = b.dataset.v; $('#chips .on').classList.remove('on'); b.classList.add('on'); draw(); };
-  $('#grid').onclick = (e) => { const b = e.target.closest('.tcard'); if (!b) return; const t = TOOLS.find((x) => x.id === b.dataset.id); if (t?.custom && t.url) { if (/^https?:/i.test(t.url) && !t.url.startsWith(location.origin)) window.open(t.url, '_blank', 'noopener'); else location.href = t.url; return; } location.hash = '#/' + b.dataset.id; };
+  $('#grid').onclick = (e) => {
+    const sh = e.target.closest('[data-share]'); if (sh) { e.stopPropagation(); e.preventDefault(); shareApp(TOOLS.find((x) => x.id === sh.dataset.share)); return; }
+    const b = e.target.closest('.tcard'); if (!b) return; const t = TOOLS.find((x) => x.id === b.dataset.id); if (t?.custom && t.url) { if (/^https?:/i.test(t.url) && !t.url.startsWith(location.origin)) window.open(t.url, '_blank', 'noopener'); else location.href = t.url; return; } location.hash = '#/' + b.dataset.id; };
   setupInstall();
 }
 
@@ -71,7 +84,8 @@ async function renderTool(id) {
   const t = TOOLS.find((x) => x.id === id);
   if (!t) return renderHome();
   document.title = t.name + ' — تطبيقات أونلاين';
-  view.innerHTML = `<div class="tool-head" style="--c:${t.c}"><a class="icon-btn" href="#/" aria-label="رجوع">${icon('back')}</a><span class="ti">${t.e}</span><div><h2>${esc(t.name)}</h2><p>${esc(t.d)}</p></div></div><div id="tool"><div class="panel muted">جاري التحميل…</div></div>`;
+  view.innerHTML = `<div class="tool-head" style="--c:${t.c}"><a class="icon-btn" href="#/" aria-label="رجوع">${icon('back')}</a><span class="ti">${t.e}</span><div><h2>${esc(t.name)}</h2><p>${esc(t.d)}</p></div><button class="icon-btn" id="shareTool" title="مشاركة التطبيق" aria-label="مشاركة" style="margin-inline-start:auto">${icon('share')}</button></div><div id="tool"><div class="panel muted">جاري التحميل…</div></div>`;
+  const shB = $('#shareTool'); if (shB) shB.onclick = () => shareApp(t);
   const host = $('#tool');
   try {
     const mod = await import(`./tools/${id}.js?v=${window.IBX_V}`);

@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>/* منع تأطير الموقع داخل نفسه — يكسر أي تداخل (تكرار الهيدر) عند الدخول/الخروج من التطبيقات الأونلاين */
+if(window.top!==window.self){try{window.top.location.replace(location.href);}catch(e){document.documentElement.style.display="none";}}</script>
 <title>IBRA STORE — برامج وتطبيقات ابراهيم الخزرجي</title>
 <meta name="description" content="حمّل برامج وتطبيقات ابراهيم الخزرجي المجانية لويندوز وأندرويد وآيفون وغيرها، بروابط تحميل متعددة.">
 <meta name="keywords" content="برامج, تطبيقات, ويندوز, أندرويد, ابراهيم الخزرجي, IBRAPROGRAM">
@@ -1200,7 +1202,7 @@ function renderOnline() {
   view.onclick = null;
   setMeta(`تطبيقات أونلاين | ${S.siteName}`, "تطبيقات صغيرة تشتغل مباشرة بالمتصفح: صور، صوت، باركود، وأدوات يومية — آيفون وأندرويد وحاسبة.");
   const hash = location.hash || "#/";
-  view.innerHTML = `<section class="section" style="padding-top:8px"><iframe id="miniFrame" title="تطبيقات أونلاين" src="/mini/?embed=1${hash}" allow="fullscreen; camera; microphone; clipboard-read; clipboard-write; autoplay; geolocation" allowfullscreen style="width:100%;min-height:75vh;border:0;display:block;background:transparent" scrolling="no"></iframe>
+  view.innerHTML = `<section class="section" style="padding-top:8px"><iframe id="miniFrame" title="تطبيقات أونلاين" src="/mini/?embed=1${hash}" allow="fullscreen; camera; microphone; clipboard-read; clipboard-write; autoplay; geolocation; web-share" allowfullscreen style="width:100%;min-height:75vh;border:0;display:block;background:transparent" scrolling="no"></iframe>
   <p class="sub" style="text-align:center;font-size:.85rem;margin-top:10px">تريده مثل تطبيق على موبايلك؟ <a href="/mini/" style="color:var(--gold3);font-weight:700">افتح النسخة المستقلة</a> وأضفها للشاشة الرئيسية.</p></section>`;
 }
 window.addEventListener("message", (e) => {
