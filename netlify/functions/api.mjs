@@ -243,7 +243,7 @@ async function cobaltRun(url, opts, budgetMs = 8500) {
       t.done();
       const j = await r.json().catch(() => null);
       if (j && ["tunnel", "redirect", "picker", "local-processing"].includes(j.status)) return { ...j, instance: base };
-      tried.push(j?.error?.code || r.status);
+      tried.push(base.replace(/^https?:\/\//, "") + ":" + (j?.error?.code || r.status));
       // أخطاء الرابط نفسه (مو الخادم) ما تحتاج نجرب خادم ثاني
       if (/link\.(invalid|unsupported)|content\.(video\.(unavailable|private|age)|post\.(unavailable|private))|fetch\.empty/.test(j?.error?.code || "")) return { status: "error", code: j.error.code };
     } catch (e) { t.done(); tried.push(e.name === "AbortError" ? "timeout" : "net"); }
@@ -606,7 +606,7 @@ export default async (req, context) => {
       if (kind === "tiktok") { const t = await tikwm(url); if (t) return json({ kind, label, ...t, ok: true, via: "tikwm" }); }
       const meta = (await oembed(kind, url)) || {};
       const test = await cobaltRun(url, { videoQuality: "720", downloadMode: "auto", youtubeVideoCodec: "h264" }, 8000);
-      if (test.status === "error") return json({ kind, label, ...meta, ok: false, msg: DL_ERR[test.code] || DL_ERR["error.api." + test.code] || "ما كدرت أجيب هذا الرابط", code: test.code });
+      if (test.status === "error") return json({ kind, label, ...meta, ok: false, msg: DL_ERR[test.code] || DL_ERR["error.api." + test.code] || "ما كدرت أجيب هذا الرابط", code: test.code, tried: test.tried });
       const Q = kind === "youtube" ? ["2160", "1440", "1080", "720", "480", "360", "240", "144"] : ["max", "1080", "720", "480"];
       const options = test.status === "picker"
         ? test.picker.map((p, i) => ({ id: "p" + i, label: (p.type === "photo" ? "صورة " : "فيديو ") + (i + 1), kind: p.type === "photo" ? "photo" : "video", url: p.url, thumb: p.thumb || "" }))
