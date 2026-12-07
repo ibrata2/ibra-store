@@ -494,6 +494,25 @@ export default async (req, context) => {
     let mm;
 
     if (path === "/mini-config" && m === "GET") return json(await loadMini());
+
+    /* ===== تحميل أونلاين: استخراج رابط مباشر عبر محرّك cobalt ===== */
+    if (path === "/dl" && m === "POST") {
+      const target = clean(body.url, 2000);
+      if (!/^https?:\/\//i.test(target)) return json({ error: "رابط غير صالح" }, 400);
+      const instances = [process.env.COBALT_API, "https://cobalt-api.kwiatekmiki.com", "https://dwnld.nichind.dev", "https://capi.oak.li", "https://co.otomir23.me"]
+        .filter(Boolean).map((s) => s.replace(/\/+$/, ""));
+      const payload = JSON.stringify({ url: target, videoQuality: /^(144|240|360|480|720|1080|1440|2160|max)$/.test(body.quality || "") ? body.quality : "720", downloadMode: body.audio ? "audio" : "auto", filenameStyle: "basic" });
+      for (const base of instances) {
+        try {
+          const r = await fetch(base + "/", { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: payload, signal: AbortSignal.timeout(12000) });
+          const d = await r.json().catch(() => null);
+          if (!d || d.status === "error") continue;
+          if ((d.status === "tunnel" || d.status === "redirect" || d.status === "stream") && d.url) return json({ ok: 1, url: d.url, filename: clean(d.filename, 200) });
+          if (d.status === "picker" && Array.isArray(d.picker) && d.picker.length) return json({ ok: 1, picker: d.picker.filter((x) => x && x.url).slice(0, 25).map((x) => ({ url: x.url, type: clean(x.type, 20) })), filename: clean(d.filename, 200) });
+        } catch (e) { /* جرّب المحرّك التالي */ }
+      }
+      return json({ error: "no-service" }, 502);
+    }
     /* ===== اختصارات الآيفون ===== */
     if (path === "/shortcuts" && m === "GET") {
       const list = (await loadSC()).filter((x) => x.published);
