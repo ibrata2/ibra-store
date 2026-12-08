@@ -866,7 +866,7 @@ async function route({ restoreY } = {}) {
   const custom = r && navById(navId)?.path === p ? null : navVisible().find((x) => !x.builtin && !isExt(x.path) && decodeURI(x.path) === p);
   document.body.classList.toggle("is-home", navId === "home");
   promoTimers.forEach((f) => f()); promoTimers = [];
-  if (navId !== "home") { homeDraw = null; document.getElementById("promoFloat")?.remove(); }
+  if (navId !== "home") { homeDraw = null; document.getElementById("promoFloat")?.remove(); document.body.classList.remove("has-promo-float"); }
   setNavActive(custom?.id || navId);
   setCrumbs(navId === "home" ? [] : crumbsFor(custom?.id || navId));
   setCanonical(!r || navId === "" && p === "/search");
@@ -972,6 +972,7 @@ const cardPost = (a, i = 0) => {
 let promoTimers = [];
 function mountPromo(apps, recent) {
   document.getElementById("promoFloat")?.remove();
+  document.body.classList.remove("has-promo-float");
   if (S.promoOn !== "1" || !apps.length) return;
   const n = Math.max(1, Math.min(20, +S.promoCount || 6));
   const src = S.promoSource || "featured";
@@ -1007,7 +1008,13 @@ function mountPromo(apps, recent) {
     el.className = `promo promo-${type} promo-float promo-${place}`;
     el.innerHTML = `<button class="promo-close" aria-label="إغلاق">✕</button>${inner}`;
     document.body.appendChild(el);
-    el.querySelector(".promo-close").onclick = () => el.remove();
+    document.body.classList.add("has-promo-float");
+    el.querySelector(".promo-close").onclick = () => { el.remove(); document.body.classList.remove("has-promo-float"); };
+    // ينزاح الودجت لمن تنزل بالسكرول (حتى ما يغطي الأزرار) ويرجع لمن تصعد
+    let lastY = window.scrollY;
+    const onScroll = () => { const y = window.scrollY; if (y > lastY + 6 && y > 140) el.classList.add("pf-hide"); else if (y < lastY - 6) el.classList.remove("pf-hide"); lastY = y; };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    promoTimers.push(() => window.removeEventListener("scroll", onScroll));
     wirePromo(el, type, interval);
   }
 }
