@@ -18,7 +18,8 @@ body{display:block}
 .login .logo{width:70px;height:70px;font-size:2rem;margin:0 auto 16px;border-radius:20px}
 
 .shell{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
-.side{padding:20px 14px;border-inline-end:1px solid var(--line2);background:var(--sunken);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+.side{padding:20px 14px 28px;border-inline-end:1px solid var(--line2);background:var(--sunken);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px;overflow-y:auto;overscroll-behavior:contain}
+.side::-webkit-scrollbar{width:7px}.side::-webkit-scrollbar-thumb{background:var(--line2);border-radius:8px}
 .side .brand{padding:6px 8px 22px}
 .side button.tab{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;border:0;background:none;cursor:pointer;color:var(--muted);font-weight:700;text-align:start;width:100%}
 .side button.tab svg{width:20px;height:20px}
