@@ -378,11 +378,11 @@ select.input option{background:var(--option-bg)}
 .promo-dots{display:flex;justify-content:center;gap:6px;margin-top:10px}
 .promo-dots button{width:8px;height:8px;border-radius:50%;border:0;background:var(--line2);cursor:pointer;padding:0;transition:.2s}
 .promo-dots button.on{background:var(--gold);width:20px;border-radius:5px}
-.promo-float{position:fixed;bottom:18px;width:300px;max-width:calc(100vw - 32px);z-index:55;background:var(--bg2);border:1px solid var(--line2);border-radius:16px;padding:14px;box-shadow:0 14px 44px rgba(0,0,0,.2);transition:transform .32s ease,opacity .32s ease}
+.promo-float{position:fixed;bottom:18px;width:300px;max-width:calc(100vw - 32px);z-index:120;background:var(--bg2);border:1px solid var(--line2);border-radius:16px;padding:14px;box-shadow:0 14px 44px rgba(0,0,0,.2);transition:transform .32s ease,opacity .32s ease}
 .promo-float.pf-hide{transform:translateY(180%);opacity:0;pointer-events:none}
 body.has-promo-float{padding-bottom:130px}
-.promo-float.promo-left{inset-inline-start:18px}
-.promo-float.promo-right{inset-inline-end:18px}
+.promo-float.promo-left{left:18px;right:auto;inset-inline-start:auto;inset-inline-end:auto}
+.promo-float.promo-right{right:18px;left:auto;inset-inline-start:auto;inset-inline-end:auto}
 .promo-float .promo-card{box-shadow:none;border:0;background:transparent;padding:6px 0}
 .promo-float.promo-box .promo-track{grid-template-columns:1fr}
 .promo-close{position:absolute;top:8px;inset-inline-start:8px;width:26px;height:26px;border:0;background:var(--bg);border-radius:8px;cursor:pointer;color:var(--muted);font-size:.9rem;z-index:1}
