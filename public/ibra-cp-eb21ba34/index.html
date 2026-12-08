@@ -178,6 +178,7 @@ pre.post{white-space:pre-wrap;background:var(--sunken);border:1px solid var(--li
     <button class="tab" data-t="mini"></button>
     <button class="tab" data-t="android"></button>
     <button class="tab" data-t="windows"></button>
+    <button class="tab" data-t="iphone"></button>
     <button class="tab" data-t="news"></button>
     <button class="tab" data-t="requests"></button>
     <button class="tab" data-t="comments"></button>
@@ -240,7 +241,7 @@ function guessCats(a) {
   return [...out];
 }
 
-const TABS = { apps: [I.grid, "التطبيقات"], distribute: [I.folder, "توزيع الأقسام"], shortcuts: [I.ios, "اختصارات الآيفون"], mini: [I.grid, "التطبيقات الأونلاين"], android: [I.android, "متجر الأندرويد"], windows: [I.windows, "متجر الويندوز"], news: [I.fire, "الأخبار التقنية"], requests: [I.chat, "الطلبات"], comments: [I.chat, "التعليقات"], reports: [I.warn, "بلاغات الروابط"], nav: [I.menu, "الأقسام والقوائم"], settings: [I.gear, "إعدادات الموقع"], backup: [I.cloud, "نسخة احتياطية"] };
+const TABS = { apps: [I.grid, "التطبيقات"], distribute: [I.folder, "توزيع الأقسام"], shortcuts: [I.ios, "اختصارات الآيفون"], mini: [I.grid, "التطبيقات الأونلاين"], android: [I.android, "متجر الأندرويد"], windows: [I.windows, "متجر الويندوز"], iphone: [I.apple || I.android, "متجر الآيفون"], news: [I.fire, "الأخبار التقنية"], requests: [I.chat, "الطلبات"], comments: [I.chat, "التعليقات"], reports: [I.warn, "بلاغات الروابط"], nav: [I.menu, "الأقسام والقوائم"], settings: [I.gear, "إعدادات الموقع"], backup: [I.cloud, "نسخة احتياطية"] };
 const NEWS_CATS = ["الذكاء الاصطناعي", "البرامج والتطبيقات", "الهواتف", "الأمن السيبراني", "الحواسيب والأجهزة", "الإنترنت والشبكات", "الألعاب", "عام تقني"];
 // مستودعات GitHub للتطبيقات المنشورة — تتعبّى تلقائياً بخانة التعديل حتى ما تحتاج تجيبها يدوي
 const GH_REPOS = {
@@ -281,7 +282,7 @@ async function refresh() {
 function openTab(t) {
   TAB = t;
   $$(".side .tab").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
-  ({ apps: drawApps, distribute: drawDistribute, shortcuts: drawShortcuts, mini: drawMini, android: () => drawAndroid("android"), windows: () => drawAndroid("windows"), news: drawNews, requests: drawRequests, reports: drawReports, comments: drawComments, nav: drawNav, settings: drawSettings, backup: drawBackup })[t]();
+  ({ apps: drawApps, distribute: drawDistribute, shortcuts: drawShortcuts, mini: drawMini, android: () => drawAndroid("android"), windows: () => drawAndroid("windows"), iphone: () => drawAndroid("iphone"), news: drawNews, requests: drawRequests, reports: drawReports, comments: drawComments, nav: drawNav, settings: drawSettings, backup: drawBackup })[t]();
   scrollTo(0, 0);
 }
 
@@ -935,6 +936,7 @@ let MINI = null, MINI_BUILTIN = [], MINI_CATS = [];
 /* ========== متجر IBRA ANDROID — شنو يظهر بالتطبيق ========== */
 const AS_KINDS = {
   android: { title: "متجر IBRA ANDROID", app: "IBRA ANDROID", catalog: "https://raw.githubusercontent.com/ibrata2/ibra-android/catalog/catalog.json", api: "/admin/android-store", mainKind: "android", otherLabel: "برامج الحاسبة والآيفون", mainLabel: "أندرويد" },
+  iphone: { title: "متجر IBRA IPHONE (آيفون)", app: "IBRA IPHONE", catalog: "https://raw.githubusercontent.com/ibrata2/ibra-iphone/catalog/catalog.json", api: "/admin/iphone-store", mainKind: "ios", otherLabel: "برامج الأجهزة الثانية", mainLabel: "آيفون" },
   windows: { title: "متجر IBRA PROGRAM (ويندوز)", app: "IBRA PROGRAM", catalog: "https://raw.githubusercontent.com/ibrata2/ibra-program/catalog/catalog.json", api: "/admin/windows-store", mainKind: "windows", otherLabel: "تطبيقات الأندرويد والآيفون", mainLabel: "ويندوز" },
 };
 let ASK = AS_KINDS.android;
