@@ -68,6 +68,27 @@ const DEFAULT_SETTINGS = {
   layout: "mag",
 };
 
+/* ---------- متجر IBRA ANDROID (شنو يظهر بالتطبيق) ---------- */
+const AS_DEFAULT = { autoPublish: false, showOther: true, apps: {}, updatedAt: null };
+const loadAS = () => getJSON("data", "androidStore", AS_DEFAULT);
+function normalizeAS(b) {
+  const apps = {};
+  const src = b && typeof b.apps === "object" && b.apps ? b.apps : {};
+  for (const [repo, v] of Object.entries(src).slice(0, 500)) {
+    const k = clean(repo, 100);
+    if (!k || !v || typeof v !== "object") continue;
+    const o = { visible: v.visible !== false, featured: !!v.featured };
+    if (Number.isFinite(+v.order)) o.order = Math.max(0, Math.min(9999, Math.round(+v.order)));
+    for (const [f, max] of [["name", 80], ["description", 300], ["about", 6000], ["icon", 800], ["category", 60]]) {
+      const val = clean(v[f], max);
+      if (val) o[f] = val;
+    }
+    if (o.icon && !/^https:\/\//i.test(o.icon)) delete o.icon;
+    apps[k] = o;
+  }
+  return { autoPublish: !!(b && b.autoPublish), showOther: !(b && b.showOther === false), apps, updatedAt: now() };
+}
+
 /* ---------- صلاحيات ---------- */
 function isAdmin(req) {
   const pass = process.env.ADMIN_PASSWORD || globalThis.__IBRA_TEST_ADMIN__;
@@ -636,6 +657,8 @@ export default async (req, context) => {
     let mm;
 
     if (path === "/mini-config" && m === "GET") return json(await loadMini());
+    // تطبيق IBRA ANDROID يقرا من هنا شنو يعرض (قراءة فقط)
+    if (path === "/android-store" && m === "GET") return json(await loadAS(), 200, { "cache-control": "public, max-age=60" });
 
     /* ===== تحميل أونلاين: استخراج رابط مباشر عبر محرّك cobalt ===== */
     if (path === "/dl" && m === "POST") {
@@ -974,6 +997,14 @@ export default async (req, context) => {
       if (lock.fails) await store("security").delete(lockKey);
 
       if (path === "/admin/check") return json({ ok: true });
+
+      /* ===== متجر IBRA ANDROID ===== */
+      if (path === "/admin/android-store" && m === "GET") return json(await loadAS());
+      if (path === "/admin/android-store" && m === "PUT") {
+        const v = normalizeAS(body);
+        await setJSON("data", "androidStore", v);
+        return json(v);
+      }
 
       /* ===== إدارة الأخبار ===== */
       if (path === "/admin/news" && m === "GET") return json(await loadNews());
@@ -1515,7 +1546,7 @@ export default async (req, context) => {
       }
 
       if (path === "/admin/backup" && m === "GET") {
-        const data = { apps: await loadApps(), requests: await loadReqs(), reports: await loadReports(), raters: await loadRaters(), stats: await loadStats(), news: await loadNews(), newsAuto: await loadNA(), shortcuts: await loadSC(), miniCfg: await loadMini(), settings: await loadSettings(), nav: await loadNav(), at: now() };
+        const data = { apps: await loadApps(), requests: await loadReqs(), reports: await loadReports(), raters: await loadRaters(), stats: await loadStats(), news: await loadNews(), newsAuto: await loadNA(), shortcuts: await loadSC(), miniCfg: await loadMini(), androidStore: await loadAS(), settings: await loadSettings(), nav: await loadNav(), at: now() };
         // ?save=1 يحفظ نسخة داخل الموقع (آخر 10 نسخ)
         if (url.searchParams.get("save") === "1") {
           const id = bagdadDay() + "-" + uid(4);
@@ -1546,6 +1577,7 @@ export default async (req, context) => {
         if (Array.isArray(body.shortcuts)) await saveSC(body.shortcuts);
         if (body.miniCfg && typeof body.miniCfg === "object") await setJSON("data", "miniCfg", normalizeMini(body.miniCfg));
         if (body.newsAuto && typeof body.newsAuto === "object") await saveNA(normalizeNA(body.newsAuto, {}));
+        if (body.androidStore && typeof body.androidStore === "object") await setJSON("data", "androidStore", normalizeAS(body.androidStore));
         if (body.settings) await setJSON("data", "settings", body.settings);
         if (Array.isArray(body.nav)) await setJSON("data", "nav", normalizeNav(body.nav));
         return json({ ok: true });

@@ -175,6 +175,7 @@ pre.post{white-space:pre-wrap;background:var(--sunken);border:1px solid var(--li
     <button class="tab" data-t="distribute"></button>
     <button class="tab" data-t="shortcuts"></button>
     <button class="tab" data-t="mini"></button>
+    <button class="tab" data-t="android"></button>
     <button class="tab" data-t="news"></button>
     <button class="tab" data-t="requests"></button>
     <button class="tab" data-t="comments"></button>
@@ -237,7 +238,7 @@ function guessCats(a) {
   return [...out];
 }
 
-const TABS = { apps: [I.grid, "التطبيقات"], distribute: [I.folder, "توزيع الأقسام"], shortcuts: [I.ios, "اختصارات الآيفون"], mini: [I.grid, "التطبيقات الأونلاين"], news: [I.fire, "الأخبار التقنية"], requests: [I.chat, "الطلبات"], comments: [I.chat, "التعليقات"], reports: [I.warn, "بلاغات الروابط"], nav: [I.menu, "الأقسام والقوائم"], settings: [I.gear, "إعدادات الموقع"], backup: [I.cloud, "نسخة احتياطية"] };
+const TABS = { apps: [I.grid, "التطبيقات"], distribute: [I.folder, "توزيع الأقسام"], shortcuts: [I.ios, "اختصارات الآيفون"], mini: [I.grid, "التطبيقات الأونلاين"], android: [I.android, "متجر الأندرويد"], news: [I.fire, "الأخبار التقنية"], requests: [I.chat, "الطلبات"], comments: [I.chat, "التعليقات"], reports: [I.warn, "بلاغات الروابط"], nav: [I.menu, "الأقسام والقوائم"], settings: [I.gear, "إعدادات الموقع"], backup: [I.cloud, "نسخة احتياطية"] };
 const NEWS_CATS = ["الذكاء الاصطناعي", "البرامج والتطبيقات", "الهواتف", "الأمن السيبراني", "الحواسيب والأجهزة", "الإنترنت والشبكات", "الألعاب", "عام تقني"];
 // مستودعات GitHub للتطبيقات المنشورة — تتعبّى تلقائياً بخانة التعديل حتى ما تحتاج تجيبها يدوي
 const GH_REPOS = {
@@ -278,7 +279,7 @@ async function refresh() {
 function openTab(t) {
   TAB = t;
   $$(".side .tab").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
-  ({ apps: drawApps, distribute: drawDistribute, shortcuts: drawShortcuts, mini: drawMini, news: drawNews, requests: drawRequests, reports: drawReports, comments: drawComments, nav: drawNav, settings: drawSettings, backup: drawBackup })[t]();
+  ({ apps: drawApps, distribute: drawDistribute, shortcuts: drawShortcuts, mini: drawMini, android: drawAndroid, news: drawNews, requests: drawRequests, reports: drawReports, comments: drawComments, nav: drawNav, settings: drawSettings, backup: drawBackup })[t]();
   scrollTo(0, 0);
 }
 
@@ -929,6 +930,122 @@ function showPost(a) {
 
 /* ========== التطبيقات الأونلاين (/mini) ========== */
 let MINI = null, MINI_BUILTIN = [], MINI_CATS = [];
+/* ========== متجر IBRA ANDROID — شنو يظهر بالتطبيق ========== */
+const AS_CATALOG = "https://raw.githubusercontent.com/ibrata2/ibra-android/catalog/catalog.json";
+const AS_CATS = ["ألعاب", "وسائط وتحميل", "أدوات", "السيارة والتلفزيون", "الإنترنت والحماية", "تصميم", "تعليم وعمل"];
+let AS = null, AS_ALL = [], AS_FILTER = "all";
+async function drawAndroid() {
+  main.innerHTML = '<div class="topbar"><h1>متجر IBRA ANDROID</h1></div><div class="spinner"></div>';
+  try {
+    const [cat, ctl] = await Promise.all([
+      fetch(AS_CATALOG + "?t=" + Date.now()).then((r) => { if (!r.ok) throw new Error("ما گدرت أقرا قائمة التطبيقات"); return r.json(); }),
+      api("/admin/android-store"),
+    ]);
+    AS_ALL = cat.apps || [];
+    AS = ctl || { autoPublish: false, apps: {} };
+    AS.apps = AS.apps || {};
+    // أول مرة: كل التطبيقات الموجودة حالياً تبقى ظاهرة
+    if (!AS.updatedAt) AS_ALL.forEach((a) => { AS.apps[a.repo] = AS.apps[a.repo] || { visible: true }; });
+  } catch (er) { main.innerHTML = `<div class="empty glass">${esc(er.message)}</div>`; return; }
+  listAndroid();
+}
+function asRows() {
+  return AS_ALL.map((a, i) => {
+    const c = AS.apps[a.repo];
+    const on = c ? c.visible !== false : !!AS.autoPublish;
+    return { a, c: c || {}, isNew: !c, visible: on && (a.kind === "android" || AS.showOther !== false), _o: c && Number.isFinite(c.order) ? c.order : 5000 + i };
+  }).sort((x, y) => (y.c.featured ? 1 : 0) - (x.c.featured ? 1 : 0) || x._o - y._o);
+}
+function listAndroid() {
+  const rows = asRows();
+  const nNew = rows.filter((r) => r.isNew).length, nVis = rows.filter((r) => r.visible).length;
+  const shown = rows.filter((r) => AS_FILTER === "all" || (AS_FILTER === "new" && r.isNew) || (AS_FILTER === "on" && r.visible) || (AS_FILTER === "off" && !r.visible));
+  const kind = (a) => a.kind === "android" ? `<span class="chip">${I.android} أندرويد</span>` : `<span class="chip">${I.windows || ""} حاسبة / آيفون</span>`;
+  main.innerHTML = `
+    <div class="topbar"><h1>متجر IBRA ANDROID</h1><span class="sp"></span><button class="btn gold" id="asSave">${I.check} حفظ</button></div>
+    <div class="glass" style="padding:14px 18px;margin-bottom:14px;line-height:1.9">
+      هنا تختار شنو يظهر بتطبيق IBRA ANDROID. أي تطبيق تطفي مفتاحه ينخفي من المتجر عند الكل خلال دقيقة، وتقدر تغيّر اسمه وصورته وشرحه وقسمه، وترتّبه بالأسهم، وتخلّيه «مميز» حتى يطلع بالأعلى. لا تنسى «حفظ».
+      <label class="switch" style="margin-top:10px"><input type="checkbox" id="asAuto" ${AS.autoPublish ? "checked" : ""}><i></i>أي تطبيق جديد أسويه يظهر بالمتجر لحاله (إذا مطفي: ينتظر موافقتي هنا)</label>
+      <label class="switch" style="margin-top:8px"><input type="checkbox" id="asOther" ${AS.showOther !== false ? "checked" : ""}><i></i>اعرض برامج الحاسبة والآيفون بقسم منفصل (للعلم فقط، بدون تثبيت) — إذا مطفي ما تظهر أبداً</label>
+    </div>
+    <div class="kpis">
+      <div class="kpi glass"><span>كل التطبيقات</span><b class="gold-text">${rows.length}</b></div>
+      <div class="kpi glass"><span>ظاهرة بالمتجر</span><b class="gold-text">${nVis}</b></div>
+      <div class="kpi glass"><span>مخفية</span><b class="gold-text">${rows.length - nVis}</b></div>
+      <div class="kpi glass"><span>جديدة تنتظر موافقتك</span><b class="gold-text">${nNew}</b></div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${[["all", "الكل"], ["new", "الجديدة"], ["on", "الظاهرة"], ["off", "المخفية"]].map(([k, l]) => `<button class="btn sm ${AS_FILTER === k ? "gold" : "ghost"}" data-asf="${k}">${l}</button>`).join("")}</div>
+    <datalist id="asCats">${AS_CATS.map((c) => `<option value="${esc(c)}">`).join("")}</datalist>
+    <div id="asList">${shown.map((r) => {
+      const a = r.a, c = r.c, i = rows.indexOf(r);
+      const icon = c.icon || a.icon;
+      return `
+      <div class="row-app glass" data-repo="${esc(a.repo)}" style="flex-wrap:wrap;${r.visible ? "" : "opacity:.6"}">
+        <div style="display:flex;flex-direction:column;gap:2px"><button class="btn sm ghost" data-asup="${i}" ${i ? "" : "disabled"}>▲</button><button class="btn sm ghost" data-asdown="${i}" ${i < rows.length - 1 ? "" : "disabled"}>▼</button></div>
+        <div class="app-icon">${icon ? `<img src="${esc(icon)}" alt="">` : esc((c.name || a.name || "?")[0])}</div>
+        <div class="nm"><b>${esc(c.name || a.name)}</b><small>${esc(c.description || a.description || "")}</small>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${kind(a)}<span class="chip">${esc(a.versionName || a.version || "")}</span>${r.isNew ? '<span class="chip gold">جديد</span>' : ""}${c.featured ? '<span class="chip gold">مميز</span>' : ""}${(c.category || a.category) ? `<span class="chip">${esc(c.category || a.category)}</span>` : ""}</div></div>
+        <div class="acts" style="align-items:center">
+          <label class="switch sm" title="يظهر بالمتجر"><input type="checkbox" data-asvis ${r.visible ? "checked" : ""}><i></i>يظهر</label>
+          <label class="switch sm"><input type="checkbox" data-asfeat ${c.featured ? "checked" : ""}><i></i>مميز</label>
+          <button class="btn sm" data-asedit>${I.edit} تعديل</button>
+        </div>
+        <div class="as-edit" hidden style="flex-basis:100%;display:grid;gap:10px;margin-top:10px">
+          <div class="field"><label>الاسم بالمتجر</label><input class="input" data-f="name" value="${esc(c.name || "")}" placeholder="${esc(a.name)}"></div>
+          <div class="field"><label>وصف قصير (سطر واحد)</label><input class="input" data-f="description" value="${esc(c.description || "")}" placeholder="${esc(a.description || "")}"></div>
+          <div class="field"><label>شرح عن التطبيق</label><textarea class="input" data-f="about" placeholder="${esc((a.about || "").slice(0, 300))}">${esc(c.about || "")}</textarea></div>
+          <div class="field"><label>القسم</label><input class="input" data-f="category" list="asCats" value="${esc(c.category || "")}" placeholder="${esc(a.category || "اختر أو اكتب قسم")}"></div>
+          <div class="field"><label>الأيقونة</label><div style="display:flex;gap:6px"><input class="input" data-f="icon" dir="ltr" value="${esc(c.icon || "")}" placeholder="من ملف التطبيق تلقائياً"><button class="btn sm" data-asupic>${I.cloud} رفع</button></div></div>
+          <p class="hint">اللي تتركه فارغ ياخذ القيمة التلقائية من التطبيق نفسه.</p>
+        </div>
+      </div>`;
+    }).join("") || `<div class="empty glass">ماكو تطبيقات بهذا القسم</div>`}</div>`;
+
+  const ensure = (repo) => (AS.apps[repo] = AS.apps[repo] || { visible: !!AS.autoPublish });
+  $("#asAuto").onchange = (e) => { AS.autoPublish = e.target.checked; listAndroid(); };
+  $("#asOther").onchange = (e) => { AS.showOther = e.target.checked; listAndroid(); };
+  $$("[data-asf]").forEach((b) => (b.onclick = () => { AS_FILTER = b.dataset.asf; listAndroid(); }));
+  $("#asSave").onclick = async () => {
+    // اجمع التعديلات المكتوبة
+    $$("#asList .row-app").forEach((row) => {
+      const o = ensure(row.dataset.repo);
+      $$("[data-f]", row).forEach((inp) => { const v = inp.value.trim(); if (v) o[inp.dataset.f] = v; else delete o[inp.dataset.f]; });
+    });
+    try { AS = await api("/admin/android-store", { method: "PUT", body: AS }); toast("تم الحفظ ✔ — التطبيق يتحدث خلال دقيقة"); listAndroid(); }
+    catch (er) { toast(er.message, true); }
+  };
+  const move = (i, d) => {
+    const rs = asRows(), j = i + d; if (j < 0 || j >= rs.length) return;
+    [rs[i], rs[j]] = [rs[j], rs[i]];
+    rs.forEach((r, k) => { ensure(r.a.repo).order = k; });
+    listAndroid();
+  };
+  $("#asList").onclick = async (e) => {
+    const row = e.target.closest(".row-app"); if (!row) return;
+    const repo = row.dataset.repo;
+    const up = e.target.closest("[data-asup]"), down = e.target.closest("[data-asdown]");
+    if (up) return move(+up.dataset.asup, -1);
+    if (down) return move(+down.dataset.asdown, 1);
+    if (e.target.closest("[data-asedit]")) { const ed = $(".as-edit", row); ed.hidden = !ed.hidden; return; }
+    if (e.target.closest("[data-asupic]")) {
+      const [f] = await pickFiles("image/*", false); if (!f) return;
+      toast("جاري رفع الأيقونة…");
+      try {
+        let url = await uploadImage(f, 512);
+        if (url.startsWith("/")) url = location.origin + url;
+        $('[data-f="icon"]', row).value = url; $(".app-icon", row).innerHTML = `<img src="${esc(url)}" alt="">`;
+        toast("تم — اضغط حفظ");
+      } catch (er) { toast(er.message, true); }
+    }
+  };
+  $("#asList").onchange = (e) => {
+    const row = e.target.closest(".row-app"); if (!row) return;
+    const o = ensure(row.dataset.repo);
+    if (e.target.matches("[data-asvis]")) { o.visible = e.target.checked; row.style.opacity = o.visible ? "" : ".6"; }
+    if (e.target.matches("[data-asfeat]")) o.featured = e.target.checked;
+  };
+}
+
 async function drawMini() {
   main.innerHTML = '<div class="topbar"><h1>التطبيقات الأونلاين</h1></div><div class="spinner"></div>';
   try {
