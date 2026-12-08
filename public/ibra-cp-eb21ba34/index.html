@@ -241,7 +241,7 @@ function guessCats(a) {
   return [...out];
 }
 
-const TABS = { apps: [I.grid, "التطبيقات"], distribute: [I.folder, "توزيع الأقسام"], shortcuts: [I.ios, "اختصارات الآيفون"], mini: [I.grid, "التطبيقات الأونلاين"], android: [I.android, "متجر الأندرويد"], windows: [I.windows, "متجر الويندوز"], iphone: [I.apple || I.android, "متجر الآيفون"], news: [I.fire, "الأخبار التقنية"], requests: [I.chat, "الطلبات"], comments: [I.chat, "التعليقات"], reports: [I.warn, "بلاغات الروابط"], nav: [I.menu, "الأقسام والقوائم"], settings: [I.gear, "إعدادات الموقع"], backup: [I.cloud, "نسخة احتياطية"] };
+const TABS = { apps: [I.grid, "التطبيقات"], distribute: [I.folder, "توزيع الأقسام"], shortcuts: [I.ios, "اختصارات الآيفون"], mini: [I.grid, "التطبيقات الأونلاين"], android: [I.android, "متجر الأندرويد"], windows: [I.windows, "متجر الويندوز"], iphone: [I.ios, "متجر الآيفون"], news: [I.fire, "الأخبار التقنية"], requests: [I.chat, "الطلبات"], comments: [I.chat, "التعليقات"], reports: [I.warn, "بلاغات الروابط"], nav: [I.menu, "الأقسام والقوائم"], settings: [I.gear, "إعدادات الموقع"], backup: [I.cloud, "نسخة احتياطية"] };
 const NEWS_CATS = ["الذكاء الاصطناعي", "البرامج والتطبيقات", "الهواتف", "الأمن السيبراني", "الحواسيب والأجهزة", "الإنترنت والشبكات", "الألعاب", "عام تقني"];
 // مستودعات GitHub للتطبيقات المنشورة — تتعبّى تلقائياً بخانة التعديل حتى ما تحتاج تجيبها يدوي
 const GH_REPOS = {
@@ -969,7 +969,7 @@ function listAndroid() {
   const rows = asRows();
   const nNew = rows.filter((r) => r.isNew).length, nVis = rows.filter((r) => r.visible).length;
   const shown = rows.filter((r) => AS_FILTER === "all" || (AS_FILTER === "new" && r.isNew) || (AS_FILTER === "on" && r.visible) || (AS_FILTER === "off" && !r.visible));
-  const kind = (a) => a.kind === ASK.mainKind ? `<span class="chip">${I[ASK.mainKind] || ""} ${ASK.mainLabel}</span>` : `<span class="chip">${ASK.otherLabel}</span>`;
+  const kind = (a) => a.kind === ASK.mainKind ? `<span class="chip">${I[ASK.mainKind] || (ASK.mainKind === "ios" ? I.ios : "")} ${ASK.mainLabel}</span>` : `<span class="chip">${ASK.otherLabel}</span>`;
   main.innerHTML = `
     <div class="topbar"><h1>${ASK.title}</h1><span class="sp"></span><button class="btn gold" id="asSave">${I.check} حفظ</button></div>
     <div class="glass" style="padding:14px 18px;margin-bottom:14px;line-height:1.9">
