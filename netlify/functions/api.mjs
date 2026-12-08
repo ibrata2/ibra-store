@@ -71,6 +71,8 @@ const DEFAULT_SETTINGS = {
 /* ---------- متجر IBRA ANDROID (شنو يظهر بالتطبيق) ---------- */
 const AS_DEFAULT = { autoPublish: false, showOther: true, apps: {}, updatedAt: null };
 const loadAS = () => getJSON("data", "androidStore", AS_DEFAULT);
+// نفس الشي لمتجر برامج الويندوز IBRA PROGRAM
+const loadWS = () => getJSON("data", "windowsStore", AS_DEFAULT);
 function normalizeAS(b) {
   const apps = {};
   const src = b && typeof b.apps === "object" && b.apps ? b.apps : {};
@@ -79,7 +81,7 @@ function normalizeAS(b) {
     if (!k || !v || typeof v !== "object") continue;
     const o = { visible: v.visible !== false, featured: !!v.featured };
     if (Number.isFinite(+v.order)) o.order = Math.max(0, Math.min(9999, Math.round(+v.order)));
-    for (const [f, max] of [["name", 80], ["description", 300], ["about", 6000], ["icon", 800], ["category", 60]]) {
+    for (const [f, max] of [["name", 80], ["description", 300], ["about", 6000], ["icon", 800], ["category", 60], ["regName", 120]]) {
       const val = clean(v[f], max);
       if (val) o[f] = val;
     }
@@ -659,6 +661,8 @@ export default async (req, context) => {
     if (path === "/mini-config" && m === "GET") return json(await loadMini());
     // تطبيق IBRA ANDROID يقرا من هنا شنو يعرض (قراءة فقط)
     if (path === "/android-store" && m === "GET") return json(await loadAS(), 200, { "cache-control": "public, max-age=60" });
+    // برنامج IBRA PROGRAM للويندوز يقرا من هنا (قراءة فقط)
+    if (path === "/windows-store" && m === "GET") return json(await loadWS(), 200, { "cache-control": "public, max-age=60" });
 
     /* ===== تحميل أونلاين: استخراج رابط مباشر عبر محرّك cobalt ===== */
     if (path === "/dl" && m === "POST") {
@@ -1000,6 +1004,12 @@ export default async (req, context) => {
 
       /* ===== متجر IBRA ANDROID ===== */
       if (path === "/admin/android-store" && m === "GET") return json(await loadAS());
+      if (path === "/admin/windows-store" && m === "GET") return json(await loadWS());
+      if (path === "/admin/windows-store" && m === "PUT") {
+        const v = normalizeAS(body);
+        await setJSON("data", "windowsStore", v);
+        return json(v);
+      }
       if (path === "/admin/android-store" && m === "PUT") {
         const v = normalizeAS(body);
         await setJSON("data", "androidStore", v);
@@ -1546,7 +1556,7 @@ export default async (req, context) => {
       }
 
       if (path === "/admin/backup" && m === "GET") {
-        const data = { apps: await loadApps(), requests: await loadReqs(), reports: await loadReports(), raters: await loadRaters(), stats: await loadStats(), news: await loadNews(), newsAuto: await loadNA(), shortcuts: await loadSC(), miniCfg: await loadMini(), androidStore: await loadAS(), settings: await loadSettings(), nav: await loadNav(), at: now() };
+        const data = { apps: await loadApps(), requests: await loadReqs(), reports: await loadReports(), raters: await loadRaters(), stats: await loadStats(), news: await loadNews(), newsAuto: await loadNA(), shortcuts: await loadSC(), miniCfg: await loadMini(), androidStore: await loadAS(), windowsStore: await loadWS(), settings: await loadSettings(), nav: await loadNav(), at: now() };
         // ?save=1 يحفظ نسخة داخل الموقع (آخر 10 نسخ)
         if (url.searchParams.get("save") === "1") {
           const id = bagdadDay() + "-" + uid(4);
@@ -1578,6 +1588,7 @@ export default async (req, context) => {
         if (body.miniCfg && typeof body.miniCfg === "object") await setJSON("data", "miniCfg", normalizeMini(body.miniCfg));
         if (body.newsAuto && typeof body.newsAuto === "object") await saveNA(normalizeNA(body.newsAuto, {}));
         if (body.androidStore && typeof body.androidStore === "object") await setJSON("data", "androidStore", normalizeAS(body.androidStore));
+        if (body.windowsStore && typeof body.windowsStore === "object") await setJSON("data", "windowsStore", normalizeAS(body.windowsStore));
         if (body.settings) await setJSON("data", "settings", body.settings);
         if (Array.isArray(body.nav)) await setJSON("data", "nav", normalizeNav(body.nav));
         return json({ ok: true });

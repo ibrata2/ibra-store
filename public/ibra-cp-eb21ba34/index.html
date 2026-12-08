@@ -176,6 +176,7 @@ pre.post{white-space:pre-wrap;background:var(--sunken);border:1px solid var(--li
     <button class="tab" data-t="shortcuts"></button>
     <button class="tab" data-t="mini"></button>
     <button class="tab" data-t="android"></button>
+    <button class="tab" data-t="windows"></button>
     <button class="tab" data-t="news"></button>
     <button class="tab" data-t="requests"></button>
     <button class="tab" data-t="comments"></button>
@@ -238,7 +239,7 @@ function guessCats(a) {
   return [...out];
 }
 
-const TABS = { apps: [I.grid, "التطبيقات"], distribute: [I.folder, "توزيع الأقسام"], shortcuts: [I.ios, "اختصارات الآيفون"], mini: [I.grid, "التطبيقات الأونلاين"], android: [I.android, "متجر الأندرويد"], news: [I.fire, "الأخبار التقنية"], requests: [I.chat, "الطلبات"], comments: [I.chat, "التعليقات"], reports: [I.warn, "بلاغات الروابط"], nav: [I.menu, "الأقسام والقوائم"], settings: [I.gear, "إعدادات الموقع"], backup: [I.cloud, "نسخة احتياطية"] };
+const TABS = { apps: [I.grid, "التطبيقات"], distribute: [I.folder, "توزيع الأقسام"], shortcuts: [I.ios, "اختصارات الآيفون"], mini: [I.grid, "التطبيقات الأونلاين"], android: [I.android, "متجر الأندرويد"], windows: [I.windows, "متجر الويندوز"], news: [I.fire, "الأخبار التقنية"], requests: [I.chat, "الطلبات"], comments: [I.chat, "التعليقات"], reports: [I.warn, "بلاغات الروابط"], nav: [I.menu, "الأقسام والقوائم"], settings: [I.gear, "إعدادات الموقع"], backup: [I.cloud, "نسخة احتياطية"] };
 const NEWS_CATS = ["الذكاء الاصطناعي", "البرامج والتطبيقات", "الهواتف", "الأمن السيبراني", "الحواسيب والأجهزة", "الإنترنت والشبكات", "الألعاب", "عام تقني"];
 // مستودعات GitHub للتطبيقات المنشورة — تتعبّى تلقائياً بخانة التعديل حتى ما تحتاج تجيبها يدوي
 const GH_REPOS = {
@@ -279,7 +280,7 @@ async function refresh() {
 function openTab(t) {
   TAB = t;
   $$(".side .tab").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
-  ({ apps: drawApps, distribute: drawDistribute, shortcuts: drawShortcuts, mini: drawMini, android: drawAndroid, news: drawNews, requests: drawRequests, reports: drawReports, comments: drawComments, nav: drawNav, settings: drawSettings, backup: drawBackup })[t]();
+  ({ apps: drawApps, distribute: drawDistribute, shortcuts: drawShortcuts, mini: drawMini, android: () => drawAndroid("android"), windows: () => drawAndroid("windows"), news: drawNews, requests: drawRequests, reports: drawReports, comments: drawComments, nav: drawNav, settings: drawSettings, backup: drawBackup })[t]();
   scrollTo(0, 0);
 }
 
@@ -931,15 +932,20 @@ function showPost(a) {
 /* ========== التطبيقات الأونلاين (/mini) ========== */
 let MINI = null, MINI_BUILTIN = [], MINI_CATS = [];
 /* ========== متجر IBRA ANDROID — شنو يظهر بالتطبيق ========== */
-const AS_CATALOG = "https://raw.githubusercontent.com/ibrata2/ibra-android/catalog/catalog.json";
+const AS_KINDS = {
+  android: { title: "متجر IBRA ANDROID", app: "IBRA ANDROID", catalog: "https://raw.githubusercontent.com/ibrata2/ibra-android/catalog/catalog.json", api: "/admin/android-store", mainKind: "android", otherLabel: "برامج الحاسبة والآيفون", mainLabel: "أندرويد" },
+  windows: { title: "متجر IBRA PROGRAM (ويندوز)", app: "IBRA PROGRAM", catalog: "https://raw.githubusercontent.com/ibrata2/ibra-program/catalog/catalog.json", api: "/admin/windows-store", mainKind: "windows", otherLabel: "تطبيقات الأندرويد والآيفون", mainLabel: "ويندوز" },
+};
+let ASK = AS_KINDS.android;
 const AS_CATS = ["ألعاب", "وسائط وتحميل", "أدوات", "السيارة والتلفزيون", "الإنترنت والحماية", "تصميم", "تعليم وعمل"];
 let AS = null, AS_ALL = [], AS_FILTER = "all";
-async function drawAndroid() {
-  main.innerHTML = '<div class="topbar"><h1>متجر IBRA ANDROID</h1></div><div class="spinner"></div>';
+async function drawAndroid(kind = "android") {
+  ASK = AS_KINDS[kind]; AS_FILTER = "all";
+  main.innerHTML = `<div class="topbar"><h1>${ASK.title}</h1></div><div class="spinner"></div>`;
   try {
     const [cat, ctl] = await Promise.all([
-      fetch(AS_CATALOG + "?t=" + Date.now()).then((r) => { if (!r.ok) throw new Error("ما گدرت أقرا قائمة التطبيقات"); return r.json(); }),
-      api("/admin/android-store"),
+      fetch(ASK.catalog + "?t=" + Date.now()).then((r) => { if (!r.ok) throw new Error("ما گدرت أقرا قائمة التطبيقات"); return r.json(); }),
+      api(ASK.api),
     ]);
     AS_ALL = cat.apps || [];
     AS = ctl || { autoPublish: false, apps: {} };
@@ -953,20 +959,20 @@ function asRows() {
   return AS_ALL.map((a, i) => {
     const c = AS.apps[a.repo];
     const on = c ? c.visible !== false : !!AS.autoPublish;
-    return { a, c: c || {}, isNew: !c, visible: on && (a.kind === "android" || AS.showOther !== false), _o: c && Number.isFinite(c.order) ? c.order : 5000 + i };
+    return { a, c: c || {}, isNew: !c, visible: on && (a.kind === ASK.mainKind || AS.showOther !== false), _o: c && Number.isFinite(c.order) ? c.order : 5000 + i };
   }).sort((x, y) => (y.c.featured ? 1 : 0) - (x.c.featured ? 1 : 0) || x._o - y._o);
 }
 function listAndroid() {
   const rows = asRows();
   const nNew = rows.filter((r) => r.isNew).length, nVis = rows.filter((r) => r.visible).length;
   const shown = rows.filter((r) => AS_FILTER === "all" || (AS_FILTER === "new" && r.isNew) || (AS_FILTER === "on" && r.visible) || (AS_FILTER === "off" && !r.visible));
-  const kind = (a) => a.kind === "android" ? `<span class="chip">${I.android} أندرويد</span>` : `<span class="chip">${I.windows || ""} حاسبة / آيفون</span>`;
+  const kind = (a) => a.kind === ASK.mainKind ? `<span class="chip">${I[ASK.mainKind] || ""} ${ASK.mainLabel}</span>` : `<span class="chip">${ASK.otherLabel}</span>`;
   main.innerHTML = `
-    <div class="topbar"><h1>متجر IBRA ANDROID</h1><span class="sp"></span><button class="btn gold" id="asSave">${I.check} حفظ</button></div>
+    <div class="topbar"><h1>${ASK.title}</h1><span class="sp"></span><button class="btn gold" id="asSave">${I.check} حفظ</button></div>
     <div class="glass" style="padding:14px 18px;margin-bottom:14px;line-height:1.9">
-      هنا تختار شنو يظهر بتطبيق IBRA ANDROID. أي تطبيق تطفي مفتاحه ينخفي من المتجر عند الكل خلال دقيقة، وتقدر تغيّر اسمه وصورته وشرحه وقسمه، وترتّبه بالأسهم، وتخلّيه «مميز» حتى يطلع بالأعلى. لا تنسى «حفظ».
+      هنا تختار شنو يظهر بتطبيق ${ASK.app}. أي تطبيق تطفي مفتاحه ينخفي من المتجر عند الكل خلال دقيقة، وتقدر تغيّر اسمه وصورته وشرحه وقسمه، وترتّبه بالأسهم، وتخلّيه «مميز» حتى يطلع بالأعلى. لا تنسى «حفظ».
       <label class="switch" style="margin-top:10px"><input type="checkbox" id="asAuto" ${AS.autoPublish ? "checked" : ""}><i></i>أي تطبيق جديد أسويه يظهر بالمتجر لحاله (إذا مطفي: ينتظر موافقتي هنا)</label>
-      <label class="switch" style="margin-top:8px"><input type="checkbox" id="asOther" ${AS.showOther !== false ? "checked" : ""}><i></i>اعرض برامج الحاسبة والآيفون بقسم منفصل (للعلم فقط، بدون تثبيت) — إذا مطفي ما تظهر أبداً</label>
+      <label class="switch" style="margin-top:8px"><input type="checkbox" id="asOther" ${AS.showOther !== false ? "checked" : ""}><i></i>اعرض ${ASK.otherLabel} بقسم منفصل (للعلم فقط، بدون تثبيت) — إذا مطفي ما تظهر أبداً</label>
     </div>
     <div class="kpis">
       <div class="kpi glass"><span>كل التطبيقات</span><b class="gold-text">${rows.length}</b></div>
@@ -994,6 +1000,7 @@ function listAndroid() {
           <div class="field"><label>الاسم بالمتجر</label><input class="input" data-f="name" value="${esc(c.name || "")}" placeholder="${esc(a.name)}"></div>
           <div class="field"><label>وصف قصير (سطر واحد)</label><input class="input" data-f="description" value="${esc(c.description || "")}" placeholder="${esc(a.description || "")}"></div>
           <div class="field"><label>شرح عن التطبيق</label><textarea class="input" data-f="about" placeholder="${esc((a.about || "").slice(0, 300))}">${esc(c.about || "")}</textarea></div>
+          ${ASK.mainKind === "windows" ? `<div class="field"><label>اسمه بقائمة البرامج المثبتة بالويندوز (اختياري — إذا ما ينكشف إنه مثبت)</label><input class="input" data-f="regName" value="${esc(c.regName || "")}" placeholder="مثلاً: IBRA VPN"></div>` : ""}
           <div class="field"><label>القسم</label><input class="input" data-f="category" list="asCats" value="${esc(c.category || "")}" placeholder="${esc(a.category || "اختر أو اكتب قسم")}"></div>
           <div class="field"><label>الأيقونة</label><div style="display:flex;gap:6px"><input class="input" data-f="icon" dir="ltr" value="${esc(c.icon || "")}" placeholder="من ملف التطبيق تلقائياً"><button class="btn sm" data-asupic>${I.cloud} رفع</button></div></div>
           <p class="hint">اللي تتركه فارغ ياخذ القيمة التلقائية من التطبيق نفسه.</p>
@@ -1011,7 +1018,7 @@ function listAndroid() {
       const o = ensure(row.dataset.repo);
       $$("[data-f]", row).forEach((inp) => { const v = inp.value.trim(); if (v) o[inp.dataset.f] = v; else delete o[inp.dataset.f]; });
     });
-    try { AS = await api("/admin/android-store", { method: "PUT", body: AS }); toast("تم الحفظ ✔ — التطبيق يتحدث خلال دقيقة"); listAndroid(); }
+    try { AS = await api(ASK.api, { method: "PUT", body: AS }); toast("تم الحفظ ✔ — التطبيق يتحدث خلال دقيقة"); listAndroid(); }
     catch (er) { toast(er.message, true); }
   };
   const move = (i, d) => {
