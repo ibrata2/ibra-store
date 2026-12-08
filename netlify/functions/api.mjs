@@ -66,6 +66,15 @@ const DEFAULT_SETTINGS = {
   theme: "gold",
   view: "grid",
   layout: "mag",
+  // الودجت/الشريط الإعلاني (سلايد شو أو مربع)
+  promoOn: "",            // "1" = مفعّل
+  promoType: "slide",     // slide | box
+  promoSource: "featured",// new | featured | top | custom
+  promoSlugs: "",         // slugs مفصولة بفواصل عند custom
+  promoPlace: "top",      // top | left | right
+  promoInterval: "5",     // ثواني التبديل (سلايد شو)
+  promoCount: "6",        // عدد المنشورات
+  promoTitle: "",         // عنوان الودجت (اختياري)
 };
 
 /* ---------- متجر IBRA ANDROID (شنو يظهر بالتطبيق) ---------- */

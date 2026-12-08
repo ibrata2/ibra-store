@@ -1574,12 +1574,32 @@ function drawSettings() {
       </div>
     </div>
     <div class="sec glass"><div class="ed-grid">${F.map(([k, l, ta, ltr]) => `<div class="field ${ta ? "full" : ""}"><label>${l}</label>${ta ? `<textarea class="input" id="s_${k}">${esc(SET[k] || "")}</textarea>` : `<input class="input" id="s_${k}" ${ltr ? 'dir="ltr"' : ""} value="${esc(SET[k] || "")}">`}</div>`).join("")}</div></div>
+    <div class="sec glass"><h2>${I.grid} الودجت الإعلاني (سلايد شو / مربع) <small>— يعرض منشورات مختارة بالرئيسية</small></h2>
+      <label class="chk" style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><input type="checkbox" id="s_promoOn" ${SET.promoOn === "1" ? "checked" : ""}> <b>تفعيل الودجت</b></label>
+      <div class="ed-grid">
+        <div class="field"><label>الشكل</label><select class="input" id="s_promoType">${[["slide", "سلايد شو (يتبدّل)"], ["box", "مربع (شبكة ثابتة)"]].map(([k, n]) => `<option value="${k}" ${SET.promoType === k ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+        <div class="field"><label>المحتوى</label><select class="input" id="s_promoSource">${[["featured", "المميزة"], ["new", "الأحدث"], ["top", "الأكثر تحميلاً"], ["custom", "منشورات مختارة"]].map(([k, n]) => `<option value="${k}" ${SET.promoSource === k ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+        <div class="field"><label>المكان</label><select class="input" id="s_promoPlace">${[["top", "أعلى الرئيسية"], ["left", "جانبي يسار (عائم)"], ["right", "جانبي يمين (عائم)"]].map(([k, n]) => `<option value="${k}" ${SET.promoPlace === k ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+        <div class="field"><label>مدة التبديل (ثانية)</label><input class="input" id="s_promoInterval" type="number" min="2" max="30" value="${esc(SET.promoInterval || "5")}"></div>
+        <div class="field"><label>عدد المنشورات</label><input class="input" id="s_promoCount" type="number" min="1" max="20" value="${esc(SET.promoCount || "6")}"></div>
+        <div class="field"><label>عنوان الودجت (اختياري)</label><input class="input" id="s_promoTitle" value="${esc(SET.promoTitle || "")}" placeholder="مثلاً: مميّزة هذا الأسبوع"></div>
+        <div class="field full"><label>منشورات مختارة (slugs مفصولة بفاصلة — تُستخدم عند اختيار «منشورات مختارة»)</label><input class="input" id="s_promoSlugs" dir="ltr" value="${esc(SET.promoSlugs || "")}" placeholder="ibra-android, ibdm, ibra-zombie"></div>
+      </div>
+    </div>
     <div class="savebar glass"><button class="btn gold" id="sSave">${I.check} حفظ الإعدادات</button></div>`;
   $("#sSave").onclick = async () => {
     const body = Object.fromEntries(F.map(([k]) => [k, $("#s_" + k).value]));
     body.theme = $("#s_theme").value;
     body.view = $("#s_view").value;
     body.layout = $("#s_layout").value;
+    body.promoOn = $("#s_promoOn").checked ? "1" : "";
+    body.promoType = $("#s_promoType").value;
+    body.promoSource = $("#s_promoSource").value;
+    body.promoPlace = $("#s_promoPlace").value;
+    body.promoInterval = $("#s_promoInterval").value;
+    body.promoCount = $("#s_promoCount").value;
+    body.promoTitle = $("#s_promoTitle").value.trim();
+    body.promoSlugs = $("#s_promoSlugs").value.trim();
     try { SET = await api("/admin/settings", { method: "PUT", body }); toast("انحفظت ✔"); } catch (er) { toast(er.message, true); }
   };
 }

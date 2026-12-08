@@ -865,7 +865,8 @@ async function route({ restoreY } = {}) {
   // قسم أضافه المدير برابط داخلي يطابق مسار موجود يتفعّل هو
   const custom = r && navById(navId)?.path === p ? null : navVisible().find((x) => !x.builtin && !isExt(x.path) && decodeURI(x.path) === p);
   document.body.classList.toggle("is-home", navId === "home");
-  if (navId !== "home") homeDraw = null;
+  promoTimers.forEach((f) => f()); promoTimers = [];
+  if (navId !== "home") { homeDraw = null; document.getElementById("promoFloat")?.remove(); }
   setNavActive(custom?.id || navId);
   setCrumbs(navId === "home" ? [] : crumbsFor(custom?.id || navId));
   setCanonical(!r || navId === "" && p === "/search");
@@ -967,6 +968,62 @@ const cardPost = (a, i = 0) => {
     </div>
   </article>`;
 };
+
+let promoTimers = [];
+function mountPromo(apps, recent) {
+  document.getElementById("promoFloat")?.remove();
+  if (S.promoOn !== "1" || !apps.length) return;
+  const n = Math.max(1, Math.min(20, +S.promoCount || 6));
+  const src = S.promoSource || "featured";
+  let list;
+  if (src === "custom") { const slugs = (S.promoSlugs || "").split(/[,\n]+/).map((s) => s.trim()).filter(Boolean); list = slugs.map((sl) => apps.find((a) => a.slug === sl)).filter(Boolean); }
+  else if (src === "new") list = [...apps].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+  else if (src === "top") list = [...apps].sort((a, b) => (b.downloads || 0) - (a.downloads || 0));
+  else list = apps.filter((a) => a.featured);
+  if (!list.length) list = recent || apps;
+  list = list.slice(0, n);
+  if (!list.length) return;
+  const type = S.promoType === "box" ? "box" : "slide";
+  const place = ["top", "left", "right"].includes(S.promoPlace) ? S.promoPlace : "top";
+  const interval = Math.max(2, Math.min(30, +S.promoInterval || 5)) * 1000;
+  const title = esc(S.promoTitle || (src === "featured" ? "مميّزة" : src === "new" ? "أحدث الإضافات" : src === "top" ? "الأكثر تحميلاً" : ""));
+  const card = (a, i) => `<a class="promo-card${i === 0 ? " on" : ""}" data-slug="${esc(a.slug)}">
+      <span class="pm-ic">${iconHTML(a)}</span>
+      <span class="pm-x"><b>${esc(a.name)}</b><small>${esc(a.tagline || (a.description || "").slice(0, 90))}</small>
+        <span class="pm-meta">${a.version ? `<span class="chip">${esc(a.version)}</span>` : ""}${a.status ? statusBadge(a.status, true) : ""}${a.featured ? `<span class="chip gold" style="font-size:.68rem">مميّز</span>` : ""}</span></span>
+      <span class="pm-go">${I.download}</span></a>`;
+  const inner = `${title ? `<h3 class="promo-h">${I.star} ${title}</h3>` : ""}
+    <div class="promo-track">${list.map(card).join("")}</div>
+    ${type === "slide" && list.length > 1 ? `<div class="promo-dots">${list.map((_, i) => `<button class="${i === 0 ? "on" : ""}" data-i="${i}" aria-label="${i + 1}"></button>`).join("")}</div>` : ""}`;
+  if (place === "top") {
+    const el = document.createElement("section");
+    el.className = `promo promo-${type} promo-top`;
+    el.innerHTML = inner;
+    view.insertBefore(el, view.firstChild);
+    wirePromo(el, type, interval);
+  } else {
+    const el = document.createElement("aside");
+    el.id = "promoFloat";
+    el.className = `promo promo-${type} promo-float promo-${place}`;
+    el.innerHTML = `<button class="promo-close" aria-label="إغلاق">✕</button>${inner}`;
+    document.body.appendChild(el);
+    el.querySelector(".promo-close").onclick = () => el.remove();
+    wirePromo(el, type, interval);
+  }
+}
+function wirePromo(el, type, interval) {
+  el.addEventListener("click", (e) => { const c = e.target.closest("[data-slug]"); if (c) { e.preventDefault(); go("/app/" + encodeURIComponent(c.dataset.slug)); } });
+  if (type !== "slide") return;
+  const cards = [...el.querySelectorAll(".promo-card")], dots = [...el.querySelectorAll(".promo-dots button")];
+  if (cards.length < 2) return;
+  let i = 0; const show = (x) => { i = (x + cards.length) % cards.length; cards.forEach((c, k) => c.classList.toggle("on", k === i)); dots.forEach((d, k) => d.classList.toggle("on", k === i)); };
+  let timer = setInterval(() => show(i + 1), interval);
+  const rest = () => { clearInterval(timer); timer = setInterval(() => show(i + 1), interval); };
+  dots.forEach((d) => d.onclick = (e) => { e.stopPropagation(); show(+d.dataset.i); rest(); });
+  el.addEventListener("mouseenter", () => clearInterval(timer));
+  el.addEventListener("mouseleave", rest);
+  promoTimers.push(() => clearInterval(timer));
+}
 
 async function renderHome() {
   setMeta(`${S.siteName} — ${S.siteSubtitle}`, S.heroText);
@@ -1111,6 +1168,7 @@ async function renderHome() {
       </section>`;
   }
   view.innerHTML = body;
+  mountPromo(apps, recent);
   $("#layBtn") && drawLayMenu();
 
   const PAGE = 5; // عدد البرامج بكل صفحة بالرئيسية

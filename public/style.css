@@ -356,3 +356,33 @@ select.input option{background:var(--option-bg)}
 .pager .pg-b.on{background:var(--gold);color:#fff;border-color:var(--gold)}
 .pager .pg-b:disabled{opacity:.4;cursor:default}
 .pager .pg-dots{display:grid;place-items:center;min-width:24px;color:var(--muted)}
+
+/* ===== الودجت الإعلاني (سلايد شو / مربع) ===== */
+.promo{margin:0 0 16px}
+.promo-h{font-family:var(--head);font-size:1.05rem;margin:0 0 10px;display:flex;align-items:center;gap:8px;color:var(--gold3)}
+.promo-h svg{width:18px;height:18px}
+.promo-card{display:flex;align-items:center;gap:12px;padding:14px;background:var(--bg2);border:1px solid var(--line2);border-radius:14px;text-decoration:none;color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.04);transition:border-color .15s,transform .15s}
+.promo-card:hover{border-color:color-mix(in srgb,var(--gold) 45%,var(--line2));transform:translateY(-1px)}
+.promo-card .pm-ic{flex:none}
+.promo-card .app-icon{width:52px;height:52px;border-radius:13px;font-size:1.2rem}
+.pm-x{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.pm-x b{font-family:var(--head);font-size:1.02rem}
+.pm-x small{color:var(--muted);font-size:.84rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;align-items:center}
+.pm-go{flex:none;color:var(--gold3)}
+.pm-go svg{width:20px;height:20px}
+.promo-box .promo-track{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.promo-slide .promo-track{position:relative;min-height:82px}
+.promo-slide .promo-card{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .45s}
+.promo-slide .promo-card.on{position:relative;opacity:1;pointer-events:auto}
+.promo-dots{display:flex;justify-content:center;gap:6px;margin-top:10px}
+.promo-dots button{width:8px;height:8px;border-radius:50%;border:0;background:var(--line2);cursor:pointer;padding:0;transition:.2s}
+.promo-dots button.on{background:var(--gold);width:20px;border-radius:5px}
+.promo-float{position:fixed;bottom:18px;width:310px;max-width:calc(100vw - 32px);z-index:60;background:var(--bg2);border:1px solid var(--line2);border-radius:16px;padding:14px;box-shadow:0 14px 44px rgba(0,0,0,.2)}
+.promo-float.promo-left{inset-inline-start:18px}
+.promo-float.promo-right{inset-inline-end:18px}
+.promo-float .promo-card{box-shadow:none;border:0;background:transparent;padding:6px 0}
+.promo-float.promo-box .promo-track{grid-template-columns:1fr}
+.promo-close{position:absolute;top:8px;inset-inline-start:8px;width:26px;height:26px;border:0;background:var(--bg);border-radius:8px;cursor:pointer;color:var(--muted);font-size:.9rem;z-index:1}
+.promo-close:hover{color:var(--gold3)}
+@media(max-width:720px){.promo-float{display:none}}
