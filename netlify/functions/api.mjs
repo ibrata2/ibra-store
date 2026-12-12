@@ -512,6 +512,61 @@ function readmeFeatures(md) {
   return m[1].split("\n").map((l) => l.match(/^\s*[-•*]\s+(.*)/)).filter(Boolean)
     .map((x) => mdToText(x[1]).replace(/^([^:：]{1,40})[:：]\s*/, "$1: ").slice(0, 200)).filter(Boolean).slice(0, 30);
 }
+// أحدث إصدار حتى لو كان «تجريبي» (prerelease) — لأن /releases/latest يتجاهل الإصدارات التجريبية ويرجع 404
+async function ghLatestRelease(repo, token) {
+  const r = await ghJSON(`https://api.github.com/repos/${repo}/releases/latest`, token);
+  if (r && r.tag_name) return r;
+  const list = await ghJSON(`https://api.github.com/repos/${repo}/releases?per_page=10`, token);
+  return Array.isArray(list) ? (list.find((x) => x && !x.draft) || null) : null;
+}
+// ملف بيانات المتجر داخل مستودع التطبيق (.ibra/store.json) — هو المصدر الأول للاسم والشرح الكامل والمميزات والصور
+const STORE_META_PATHS = [".ibra/store.json", "store/store.json", "store.json"];
+async function ghStoreMeta(repo, branch) {
+  for (const b of [...new Set([branch, "main", "master"])]) {
+    for (const p of STORE_META_PATHS) {
+      const r = await fetchBytes(`https://raw.githubusercontent.com/${repo}/${b}/${p}`);
+      if (!r) continue;
+      try {
+        const raw = r.buf.toString("utf8").replace(/^\uFEFF/, "");
+        const meta = JSON.parse(raw);
+        if (meta && typeof meta === "object" && !Array.isArray(meta))
+          return { meta, branch: b, hash: crypto.createHash("sha256").update(raw).digest("hex") };
+      } catch { /* JSON غلط — نكمل بالـ README */ }
+    }
+  }
+  return null;
+}
+const metaList = (v, n, max) => (Array.isArray(v) ? v : String(v || "").split(/\n|[,،]/)).map((x) => clean(x, n)).filter(Boolean).slice(0, max);
+// الحقول النصية من store.json (الموجودة فقط)
+function metaFields(meta) {
+  const o = {};
+  if (meta.name) o.name = clean(meta.name, 120);
+  if (meta.tagline) o.tagline = clean(meta.tagline, 200);
+  const d = Array.isArray(meta.description) ? meta.description.join("\n") : meta.description;
+  if (d) o.description = clean(d, 20000);
+  if (meta.features) o.features = metaList(meta.features, 200, 40);
+  if (meta.categories) o.categories = metaList(meta.categories, 60, 8);
+  if (meta.keywords) o.keywords = metaList(meta.keywords, 50, 40);
+  for (const [k, n] of [["language", 60], ["requirements", 600], ["video", 1000], ["size", 40]]) if (meta[k]) o[k] = clean(meta[k], n);
+  if (["stable", "recommended", "new", "beta", "issues"].includes(meta.status)) o.status = meta.status;
+  if (meta.platformNotes && typeof meta.platformNotes === "object") {
+    o.platformNotes = {};
+    for (const p of PLATFORMS) if (meta.platformNotes[p]) o.platformNotes[p] = clean(meta.platformNotes[p], 400);
+  }
+  return o;
+}
+// صور store.json (أيقونة، غلاف، لقطات) — تنجلب بالتوازي حتى ما يطوّل السيرفر
+async function metaImages(meta, repo, branch) {
+  const raw = (p) => /^https?:\/\//.test(p) ? p : `https://raw.githubusercontent.com/${repo}/${branch}/${String(p).replace(/^\.?\//, "")}`;
+  const shotsIn = (Array.isArray(meta.screenshots) ? meta.screenshots : []).filter((x) => typeof x === "string").slice(0, 20);
+  const [icon, cover, ...shots] = await Promise.all([
+    typeof meta.icon === "string" && meta.icon ? storeImageFrom(raw(meta.icon)) : "",
+    typeof meta.cover === "string" && meta.cover ? storeImageFrom(raw(meta.cover)) : "",
+    ...shotsIn.map((p) => storeImageFrom(raw(p))),
+  ]);
+  return { icon, cover, screenshots: shots.filter(Boolean) };
+}
+
 function guessAppCat(text) {
   const t = (text || "").toLowerCase();
   if (/(game|لعبة|العاب|ألعاب|platformer|rpg)/.test(t)) return "الألعاب";
@@ -588,11 +643,13 @@ function normalizeApp(input, old = {}) {
     ratingSum: old.ratingSum || 0,
     ratingCount: old.ratingCount || 0,
     clicks: oldClicks,
+    ...(old.iconHash ? { iconHash: old.iconHash } : {}),
+    ...(old.metaHash ? { metaHash: old.metaHash } : {}),
   };
 }
 
 const publicApp = (a) => {
-  const { clicks, mirrorLog, ratingSum, ratingCount, iconHash, ...rest } = a;
+  const { clicks, mirrorLog, ratingSum, ratingCount, iconHash, metaHash, ...rest } = a;
   // تنظيف أي HTML تسرّب من استيراد قديم حتى ينعرض نظيف
   rest.name = stripHtml(rest.name);
   rest.tagline = stripHtml(rest.tagline);
@@ -1311,7 +1368,7 @@ export default async (req, context) => {
         if (body.size) a.size = clean(body.size, 40);
 
         // مزامنة تفاصيل التطبيق من المستودع (أيقونة إذا تغيّرت، صور، وصف، مميزات، كلمات) — اختيارية ولا توقف التحديث
-        let synced = { icon: false, shots: 0, text: false };
+        let synced = { icon: false, shots: 0, text: false, meta: false };
         if (a.github && /^[^/]+\/[^/]+$/.test(a.github)) {
           try {
             const token = process.env.GITHUB_TOKEN, repo = a.github;
@@ -1322,6 +1379,20 @@ export default async (req, context) => {
               const rd = await ghJSON(`https://api.github.com/repos/${repo}/readme`, token);
               if (rd && rd.content) readmeMd = Buffer.from(rd.content, "base64").toString("utf8");
               if (!readmeMd) for (const b of [branch, "main", "master"]) { const r = await fetchBytes(`https://raw.githubusercontent.com/${repo}/${b}/README.md`); if (r) { readmeMd = r.buf.toString("utf8"); break; } }
+
+              // store.json بالمستودع: إذا تغيّر محتواه نطبّقه كامل (اسم، شرح كامل، مميزات، أقسام، صور…)
+              const sm = await ghStoreMeta(repo, branch);
+              // «ما الجديد» من store.json (أنظف من نص الإصدار التقني) — ينطبق كل تحديث
+              if (sm && sm.meta.changelog) { const cl = Array.isArray(sm.meta.changelog) ? sm.meta.changelog.join("\n") : sm.meta.changelog; if (clean(cl)) a.changelog = clean(cl, 6000); }
+              if (sm && sm.hash !== a.metaHash) {
+                Object.assign(a, metaFields(sm.meta));
+                if (Array.isArray(a.categories) && a.categories.length) a.category = a.categories[0];
+                const im = await metaImages(sm.meta, repo, sm.branch);
+                if (im.icon) { a.icon = im.icon; synced.icon = true; }
+                if (im.screenshots.length) { a.screenshots = im.screenshots; synced.shots = im.screenshots.length; }
+                if (im.cover) a.cover = im.cover; else if (im.screenshots.length && !a.cover) a.cover = im.screenshots[0];
+                a.metaHash = sm.hash; synced.text = true; synced.meta = true;
+              }
 
               // سياسة: نضيف الناقص فقط ولا نستبدل ما ضبطه المطوّر يدوياً.
               // (التطبيقات المشتقّة مثل IBMC من "أدوات" يبقى شكلها كما صمّمه المطوّر،
@@ -1349,7 +1420,7 @@ export default async (req, context) => {
                 const r = await fetchBytes(`https://raw.githubusercontent.com/${repo}/${branch}/${p}`);
                 if (r && r.buf.length >= 200 && r.buf.length <= 5 * 1024 * 1024 && (/^image\//.test(r.ct) || /\.(png|jpe?g|webp|gif|svg)$/i.test(p))) { iconBuf = r.buf; iconType = /^image\//.test(r.ct) ? r.ct : "image/png"; break; }
               }
-              if (iconBuf) {
+              if (iconBuf && !(sm && sm.meta && sm.meta.icon)) {
                 const h = crypto.createHash("sha256").update(iconBuf).digest("hex");
                 if (h !== a.iconHash) { // تغيّرت الأيقونة → ارفعها واستبدلها
                   const key = uid(14);
@@ -1397,31 +1468,35 @@ export default async (req, context) => {
         const info = await ghJSON(`https://api.github.com/repos/${repo}`, token);
         if (!info) return err("ما لگيت المستودع — تأكد من الاسم (وإذا خاص أضف GH_PAT)", 404);
         const branch = info.default_branch || "main";
-        const rel = await ghJSON(`https://api.github.com/repos/${repo}/releases/latest`, token);
+        const [rel, sm] = await Promise.all([ghLatestRelease(repo, token), ghStoreMeta(repo, branch)]);
         // README (جرّب الفرع الافتراضي ثم main/master مباشرة)
         let readmeMd = "";
         const rd = await ghJSON(`https://api.github.com/repos/${repo}/readme`, token);
         if (rd && rd.content) readmeMd = Buffer.from(rd.content, "base64").toString("utf8");
         if (!readmeMd) for (const b of [branch, "main", "master"]) { const r = await fetchBytes(`https://raw.githubusercontent.com/${repo}/${b}/README.md`); if (r) { readmeMd = r.buf.toString("utf8"); break; } }
 
-        // النصوص: حقل الوصف إن وُجد، وإلا من README
-        const name = readmeTitle(readmeMd) || clean(info.name, 120).replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-        const tagline = clean(info.description, 200) || readmeTagline(readmeMd, name);
-        const description = readmeMd ? mdToText(readmeMd).slice(0, 20000) : clean(info.description, 20000);
-        const features = readmeFeatures(readmeMd);
+        // النصوص: store.json أولاً، ثم وصف المستودع و README
+        const mf = sm ? metaFields(sm.meta) : {};
+        const name = mf.name || readmeTitle(readmeMd) || clean(info.name, 120).replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+        const tagline = mf.tagline || clean(info.description, 200) || readmeTagline(readmeMd, name);
+        const description = mf.description || (readmeMd ? mdToText(readmeMd).slice(0, 20000) : clean(info.description, 20000));
+        const features = mf.features || readmeFeatures(readmeMd);
         const version = rel ? clean(rel.tag_name || rel.name, 40).replace(/^v/i, "") : "";
-        const keywords = [...new Set([...(Array.isArray(info.topics) ? info.topics : []), "ابراهيم الخزرجي"])].map((k) => clean(k, 50)).filter(Boolean).slice(0, 20);
+        const keywords = mf.keywords || [...new Set([...(Array.isArray(info.topics) ? info.topics : []), "ابراهيم الخزرجي"])].map((k) => clean(k, 50)).filter(Boolean).slice(0, 20);
         const cat = guessAppCat(name + " " + tagline + " " + description.slice(0, 500) + " " + keywords.join(" "));
 
-        // الصور من README أولاً (أول صورة كبيرة للكفر/الأيقونة)
-        const imgUrls = readmeImages(readmeMd, repo, branch);
-        const shots = [];
-        for (const u of imgUrls.slice(0, 8)) { if (shots.length >= 5) break; const s = await storeImageFrom(u); if (s) shots.push(s); }
-
-        // الأيقونة: مسارات شائعة ثم أول صورة README ثم صورة المالك
-        let icon = "";
-        for (const p of ["build/icon.png", "icon.png", "assets/icon.png", "public/icon.png", "src-tauri/icons/128x128.png", "assets/logo.png", "logo.png"]) {
-          icon = await storeImageFrom(`https://raw.githubusercontent.com/${repo}/${branch}/${p}`); if (icon) break;
+        // الصور: من store.json، وإلا من README (بالتوازي)
+        let icon = "", cover = "", shots = [];
+        if (sm) { const im = await metaImages(sm.meta, repo, sm.branch); icon = im.icon; cover = im.cover; shots = im.screenshots; }
+        if (!shots.length) {
+          const imgUrls = readmeImages(readmeMd, repo, branch).slice(0, 8);
+          shots = (await Promise.all(imgUrls.map((u) => storeImageFrom(u)))).filter(Boolean).slice(0, 5);
+        }
+        // الأيقونة: مسارات شائعة ثم أول صورة ثم صورة المالك
+        if (!icon) {
+          const tries = await Promise.all(["build/icon.png", "icon.png", "assets/icon.png", "public/icon.png", "src-tauri/icons/128x128.png", "assets/logo.png", "logo.png"]
+            .map((p) => storeImageFrom(`https://raw.githubusercontent.com/${repo}/${branch}/${p}`)));
+          icon = tries.find(Boolean) || "";
         }
         if (!icon && shots.length) icon = shots[0];
         if (!icon && info.owner && info.owner.avatar_url) icon = await storeImageFrom(info.owner.avatar_url);
@@ -1431,13 +1506,15 @@ export default async (req, context) => {
           name: name || repo.split("/")[1],
           tagline, description,
           features,
-          version, changelog: rel ? clean(rel.body, 6000) : "",
+          version, changelog: (sm && sm.meta.changelog) ? clean(Array.isArray(sm.meta.changelog) ? sm.meta.changelog.join("\n") : sm.meta.changelog, 6000) : (rel ? clean(rel.body, 6000) : ""),
           github: repo, keywords,
-          categories: cat ? [cat] : [],
-          icon, cover: shots[0] || "", screenshots: shots,
-          platformNotes: { android: "هذي النسخة تشتغل على كل أجهزة الأندرويد — الأجهزة البسيطة والقوية، متوافقة مع الاثنين." },
+          categories: mf.categories || (cat ? [cat] : []),
+          language: mf.language, requirements: mf.requirements, video: mf.video, size: mf.size, status: mf.status,
+          icon, cover: cover || shots[0] || "", screenshots: shots,
+          platformNotes: mf.platformNotes || { android: "هذي النسخة تشتغل على كل أجهزة الأندرويد — الأجهزة البسيطة والقوية، متوافقة مع الاثنين." },
           published: false, // مسودة حتى يراجعها ويضغط نشر
         });
+        if (sm) draft.metaHash = sm.hash;
         while (apps.some((x) => x.slug === draft.slug)) draft.slug += "-" + uid(3).toLowerCase();
         apps.push(draft);
         await saveApps(apps);
@@ -1451,7 +1528,7 @@ export default async (req, context) => {
           });
           mirror = rr.status === 204;
         }
-        return json({ ok: true, app: draft, mirror, hasRelease: !!rel, icon: !!icon, shots: shots.length });
+        return json({ ok: true, app: draft, mirror, hasRelease: !!rel, prerelease: !!(rel && rel.prerelease), meta: !!sm, icon: !!icon, shots: shots.length });
       }
 
       // تشغيل الرفع من رابط GitHub عبر GitHub Actions

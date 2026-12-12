@@ -339,6 +339,8 @@ function drawApps() {
       await refresh();
       const app = (APPS.find((x) => x.id === r.app.id)) || r.app;
       let msg = "تم الجلب ✔ — راجع وانشر";
+      if (r.meta) msg += " · الشرح الكامل من store.json";
+      if (r.prerelease) msg += " · الإصدار تجريبي (prerelease)";
       if (r.mirror) msg += " · جاري رفع ملفات آخر إصدار (دقيقة-دقيقتين)";
       else if (r.hasRelease) msg += " · اضغط «تحديث من GitHub» لرفع الملفات";
       toast(msg, false);
@@ -437,7 +439,11 @@ async function checkUpdates(force) {
     const c = cache[repo];
     if (!force && c && (nowT - c.at) < TTL) tag = c.tag;
     else {
-      try { const r = await fetch(`https://api.github.com/repos/${repo}/releases/latest`); if (r.ok) { tag = ((await r.json()).tag_name || "").replace(/^v/i, ""); cache[repo] = { tag, at: nowT }; } }
+      try {
+        // نشمل الإصدارات التجريبية (prerelease) — /releases/latest يتجاهلها
+        const r = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=5`);
+        if (r.ok) { const rel = ((await r.json()) || []).find((x) => !x.draft); tag = ((rel && rel.tag_name) || "").replace(/^v/i, ""); cache[repo] = { tag, at: nowT }; }
+      }
       catch {}
     }
     if (!tag) continue;

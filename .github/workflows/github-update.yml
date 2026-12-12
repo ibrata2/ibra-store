@@ -32,7 +32,26 @@ jobs:
           AUTH="Authorization: Bearer $GH_TOKEN"
           API="https://api.github.com/repos/$SRC/releases/latest"
           REL=$(curl -s -H "$AUTH" -H "Accept: application/vnd.github+json" "$API")
-          VER=$(echo "$REL" | jq -r '.tag_name // .name // empty')
+          VER=$(echo "$REL" | jq -r '.tag_name // .name // empty' 2>/dev/null || true)
+          # /releases/latest يتجاهل الإصدارات «التجريبية» (prerelease) — ناخذ أحدث إصدار غير مسودّة
+          if [ -z "$VER" ]; then
+            REL=$(curl -s -H "$AUTH" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$SRC/releases?per_page=10" | jq '[.[] | select(.draft|not)][0] // {}')
+            VER=$(echo "$REL" | jq -r '.tag_name // .name // empty')
+            [ -n "$VER" ] && echo "ℹ آخر إصدار تجريبي (prerelease): $VER"
+          fi
+          # ملف بيانات المتجر بالمستودع (.ibra/store.json): يحدد منصة وتسمية كل ملف، وأي ملفات تنتخطّى
+          META="{}"
+          for MP in .ibra/store.json store/store.json store.json; do
+            M=$(curl -fsSL -H "$AUTH" -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/$SRC/contents/$MP" 2>/dev/null || true)
+            if [ -n "$M" ] && echo "$M" | jq -e 'type=="object"' >/dev/null 2>&1; then META="$M"; echo "ℹ استخدام $MP"; break; fi
+          done
+          # يرجع {platform,variant,note,skip} للملف إذا موجود بـ assets بالـ store.json (match = اسم الملف أو جزء منه، أو نمط * )
+          meta_of() {
+            echo "$META" | jq -c --arg n "$1" '
+              [(.assets // [])[] | select(.match != null) | . as $a
+               | ($a.match | ascii_downcase) as $m | ($n | ascii_downcase) as $f
+               | select(if ($m|contains("*")) then ($f | test("^" + ($m | gsub("[.]";"\\.") | gsub("[*]";".*")) + "$")) else ($f == $m or ($f|contains($m))) end)][0] // {}'
+          }
           BODY=$(echo "$REL" | jq -r '.body // ""')
           # ماكو Release = مو خطأ، بس ماكو ملفات للرفع — نخرج بنجاح بدون إيميل فشل
           if [ -z "$VER" ]; then echo "ℹ ماكو إصدار (Release) بالمستودع $SRC — أنشئ Release وأرفق ملف التثبيت ليتم الرفع تلقائياً."; exit 0; fi
@@ -88,7 +107,7 @@ jobs:
             elif [[ "$n" == *armeabi* || "$n" == *armv7* || "$n" == *arm32* ]]; then V="أندرويد 32-بت (arm)"; NT="للأجهزة القديمة";
             elif [[ "$n" == *x86_64* || "$n" == *x86-64* ]]; then V="أندرويد x86_64"; NT="للمحاكيات وأجهزة إنتل";
             elif [[ "$n" == *universal* || "$n" == *all-arch* || "$n" == *fat* ]]; then V="كل أجهزة الأندرويد"; NT="تعمل على البسيطة والقوية";
-            elif [[ "$n" == *.exe || "$n" == *setup* || "$n" == *install* ]]; then V="النسخة التنصيبية"; NT="التثبيت العادي — موصى بها";
+            elif [[ "$n" == *.exe || ( "$plat" == windows && ( "$n" == *setup* || "$n" == *install* ) ) ]]; then V="النسخة التنصيبية"; NT="التثبيت العادي — موصى بها";
             elif [[ "$n" == *.msi ]]; then V="حزمة التثبيت MSI"; NT="للتثبيت على الشبكات والأجهزة المُدارة";
             elif [[ "$n" == *.apk ]]; then V="أندرويد (APK)"; NT="";
             elif [[ "$n" == *.aab ]]; then V="أندرويد (AAB)"; NT="للرفع على المتجر";
@@ -105,7 +124,9 @@ jobs:
           for i in $(seq 0 $((COUNT-1))); do
             URL=$(echo "$REL" | jq -r ".assets[$i].browser_download_url")
             NM=$(echo "$REL" | jq -r ".assets[$i].name")
-            P=$(platform_of "$NM")
+            MO=$(meta_of "$NM")
+            if [ "$(echo "$MO" | jq -r '.skip // false')" = "true" ]; then echo "تخطّي $NM (store.json)"; continue; fi
+            P=$(echo "$MO" | jq -r '.platform // empty'); [ -z "$P" ] && P=$(platform_of "$NM")
             if [ -z "$P" ]; then echo "تخطّي $NM (امتداد غير معروف)"; continue; fi
             echo "تنزيل $NM → $P"
             mkdir -p dl; curl -fL --retry 3 -H "$AUTH" -o "dl/$NM" "$URL"
@@ -116,6 +137,7 @@ jobs:
             [ -z "$SIZE" ] && SIZE=$(du -h "dl/$NM" | cut -f1)
             LINKS=$(upload_file "dl/$NM" "$NM")
             VAR=$(variant_of "$NM" "$P")   # {variant,note} لكل ملف — تنطبق على كل روابطه (المرايا)
+            VAR=$(jq -cn --argjson a "$VAR" --argjson m "$MO" '$a + ($m | {variant,note} | with_entries(select(.value != null and .value != "")))')
             LINKS=$(echo "$LINKS" | jq --argjson v "$VAR" 'map(. + $v)')
             PLATFORMS_JSON=$(echo "$PLATFORMS_JSON" | jq --arg p "$P" --argjson l "$LINKS" '.[$p] = ((.[$p] // []) + $l)')
             rm -f "dl/$NM"
