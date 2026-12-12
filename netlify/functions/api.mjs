@@ -326,6 +326,45 @@ function pipedOptions(p) {
   if (aud) options.push({ id: "paudio", label: "الصوت فقط", kind: "audio", url: aud.url });
   return options;
 }
+/* مصدر ثالث: خوادم Invidious (روابط عبر بروكسي الخادم local=true حتى المتصفح يكدر يحمّل) */
+async function invidiousInstances() {
+  const cache = await getJSON("data", "invInst", null);
+  if (cache && Date.now() - cache.at < 6 * 3600e3 && cache.list?.length) return cache.list;
+  let list = [];
+  try {
+    const t = withTimeout(4000);
+    const r = await fetch("https://api.invidious.io/instances.json?sort_by=type,users", { signal: t.signal, headers: { accept: "application/json", "user-agent": "IBRA-PROGRAM/1.0" } }); t.done();
+    const j = await r.json();
+    list = (Array.isArray(j) ? j : []).filter(([, v]) => v && v.type === "https" && v.api !== false && v.uri).map(([, v]) => String(v.uri).replace(/\/$/, ""));
+  } catch {}
+  list = [...new Set(["https://yewtu.be", "https://invidious.nerdvpn.de", "https://inv.nadeko.net", "https://invidious.jing.rocks", "https://invidious.f5.si", ...list])].slice(0, 14);
+  if (list.length) await setJSON("data", "invInst", { at: Date.now(), list });
+  return list.length ? list : (cache?.list || []);
+}
+async function invidiousVideo(id, budgetMs = 7000) {
+  const t0 = Date.now(), list = await invidiousInstances();
+  for (const base of list) {
+    const left = budgetMs - (Date.now() - t0); if (left < 1500) break;
+    const t = withTimeout(Math.min(4500, left));
+    try {
+      const r = await fetch(base + "/api/v1/videos/" + id + "?fields=title,author,lengthSeconds,videoThumbnails,formatStreams", { signal: t.signal, headers: { accept: "application/json", "user-agent": "IBRA-PROGRAM/1.0" } }); t.done();
+      if (!r.ok) continue;
+      const j = await r.json().catch(() => null);
+      if (j && !j.error && j.formatStreams?.length) return { ...j, instance: base, _id: id };
+    } catch { t.done(); }
+  }
+  return null;
+}
+function invidiousOptions(p) {
+  const base = p.instance, id = p._id, seen = new Set(), vids = [];
+  for (const s of (p.formatStreams || [])) {
+    const itag = s.itag; if (!itag || seen.has(itag)) continue; seen.add(itag);
+    const hgt = parseInt(s.qualityLabel || s.resolution || "", 10) || 0;
+    vids.push({ id: "iv" + itag, label: s.qualityLabel || (hgt ? hgt + "p" : "فيديو"), kind: "video", url: `${base}/latest_version?id=${id}&itag=${itag}&local=true`, _h: hgt });
+  }
+  vids.sort((a, b) => b._h - a._h).forEach((v) => delete v._h);
+  return [...vids, { id: "iaudio", label: "الصوت فقط", kind: "audio", url: `${base}/latest_version?id=${id}&itag=140&local=true` }];
+}
 async function tikwm(url) {
   const t = withTimeout(6000);
   try {
@@ -797,14 +836,29 @@ export default async (req, context) => {
       const [kind, , label] = dlSite(url);
       if (kind === "tiktok") { const t = await tikwm(url); if (t) return json({ kind, label, ...t, ok: true, via: "tikwm" }); }
       const meta = (await oembed(kind, url)) || {};
-      const test = await cobaltRun(url, { videoQuality: "720", downloadMode: "auto", youtubeVideoCodec: "h264" }, 8000);
-      if (test.status === "error") {
-        if (kind === "youtube") {
-          const id = YT_ID(url);
-          if (id) { const p = await pipedStreams(id, 8000); if (p) { const options = pipedOptions(p); if (options.length) return json({ kind, label, title: p.title || meta.title || "", thumb: p.thumbnailUrl || meta.thumb || "", author: p.uploader || meta.author || "", duration: p.duration || 0, ok: true, options, via: "piped" }); } }
+      /* يوتيوب: جرّب cobalt + Piped + Invidious بنفس اللحظة، وخذ أول واحد ينجح */
+      if (kind === "youtube") {
+        const id = YT_ID(url);
+        const [cob, pip, inv] = await Promise.all([
+          cobaltRun(url, { videoQuality: "720", downloadMode: "auto", youtubeVideoCodec: "h264" }, 7000).catch(() => ({ status: "error" })),
+          id ? pipedStreams(id, 7000).catch(() => null) : Promise.resolve(null),
+          id ? invidiousVideo(id, 7000).catch(() => null) : Promise.resolve(null),
+        ]);
+        if (cob && cob.status !== "error") {
+          const Q = ["2160", "1440", "1080", "720", "480", "360", "240", "144"];
+          const options = cob.status === "picker"
+            ? cob.picker.map((p, i) => ({ id: "p" + i, label: (p.type === "photo" ? "صورة " : "فيديو ") + (i + 1), kind: p.type === "photo" ? "photo" : "video", url: p.url, thumb: p.thumb || "" }))
+            : Q.map((q) => ({ id: q, label: q + "p" + (q === "2160" ? " (4K)" : q === "1440" ? " (2K)" : ""), kind: "video", q }));
+          if (cob.status !== "picker" || cob.audio) options.push({ id: "mp3", label: "الصوت فقط MP3", kind: "audio", q: "mp3" });
+          return json({ kind, label, ...meta, ok: true, options, filename: cob.filename || "", via: "cobalt" });
         }
-        return json({ kind, label, ...meta, ok: false, msg: DL_ERR[test.code] || DL_ERR["error.api." + test.code] || "ما كدرت أجيب هذا الرابط", code: test.code, tried: test.tried });
+        if (pip) { const options = pipedOptions(pip); if (options.length) return json({ kind, label, title: pip.title || meta.title || "", thumb: pip.thumbnailUrl || meta.thumb || "", author: pip.uploader || meta.author || "", duration: pip.duration || 0, ok: true, options, via: "piped" }); }
+        if (inv) { const options = invidiousOptions(inv); if (options.length) return json({ kind, label, title: inv.title || meta.title || "", thumb: (inv.videoThumbnails && inv.videoThumbnails[0] && inv.videoThumbnails[0].url) || meta.thumb || "", author: inv.author || meta.author || "", duration: inv.lengthSeconds || 0, ok: true, options, via: "invidious" }); }
+        return json({ kind, label, ...meta, ok: false, msg: "كل خوادم يوتيوب مشغولة أو محجوبة هسه — جرّب بعد دقائق، وأغلب الأحيان تنجح بالمحاولة الثانية" });
       }
+      const test = await cobaltRun(url, { videoQuality: "720", downloadMode: "auto", youtubeVideoCodec: "h264" }, 8000);
+      if (test.status === "error")
+        return json({ kind, label, ...meta, ok: false, msg: DL_ERR[test.code] || DL_ERR["error.api." + test.code] || "ما كدرت أجيب هذا الرابط", code: test.code, tried: test.tried });
       const Q = kind === "youtube" ? ["2160", "1440", "1080", "720", "480", "360", "240", "144"] : ["max", "1080", "720", "480"];
       const options = test.status === "picker"
         ? test.picker.map((p, i) => ({ id: "p" + i, label: (p.type === "photo" ? "صورة " : "فيديو ") + (i + 1), kind: p.type === "photo" ? "photo" : "video", url: p.url, thumb: p.thumb || "" }))
