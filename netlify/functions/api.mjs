@@ -286,6 +286,46 @@ async function cobaltRun(url, opts, budgetMs = 8500) {
   const known = tried.map((x) => String(x).split(":").pop()).find((c) => /^error\.api\.(youtube|fetch|content)/.test(c));
   return { status: "error", code: known || "no-instance", tried };
 }
+/* مسار احتياطي ليوتيوب عبر خوادم Piped (لمن cobalt يحجبه يوتيوب) */
+const YT_ID = (u) => { const m = String(u).match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : ""; };
+async function pipedInstances() {
+  const cache = await getJSON("data", "pipedInst", null);
+  if (cache && Date.now() - cache.at < 6 * 3600e3 && cache.list?.length) return cache.list;
+  let list = [];
+  try {
+    const t = withTimeout(4000);
+    const r = await fetch("https://piped-instances.kavin.rocks/", { signal: t.signal, headers: { accept: "application/json", "user-agent": "IBRA-PROGRAM/1.0" } }); t.done();
+    const j = await r.json();
+    list = (Array.isArray(j) ? j : []).map((i) => String(i.api_url || "").replace(/\/$/, "")).filter(Boolean);
+  } catch {}
+  list = [...new Set(["https://pipedapi.kavin.rocks", "https://pipedapi.adminforge.de", "https://pipedapi.leptons.xyz", "https://api.piped.yt", ...list])].slice(0, 12);
+  if (list.length) await setJSON("data", "pipedInst", { at: Date.now(), list });
+  return list.length ? list : (cache?.list || []);
+}
+async function pipedStreams(id, budgetMs = 9000) {
+  const t0 = Date.now(), list = await pipedInstances();
+  for (const base of list) {
+    const left = budgetMs - (Date.now() - t0); if (left < 1500) break;
+    const t = withTimeout(Math.min(5000, left));
+    try {
+      const r = await fetch(base + "/streams/" + id, { signal: t.signal, headers: { accept: "application/json", "user-agent": "IBRA-PROGRAM/1.0" } }); t.done();
+      if (!r.ok) continue;
+      const j = await r.json().catch(() => null);
+      if (j && !j.error && (j.videoStreams?.length || j.audioStreams?.length)) return { ...j, instance: base };
+    } catch { t.done(); }
+  }
+  return null;
+}
+function pipedOptions(p) {
+  const muxed = (p.videoStreams || []).filter((s) => s.videoOnly === false && s.url);
+  const seen = new Set(), vids = [];
+  for (const s of muxed) { const hgt = parseInt(s.quality, 10); if (hgt && !seen.has(hgt)) { seen.add(hgt); vids.push({ id: "pv" + hgt, label: hgt + "p", kind: "video", url: s.url, _h: hgt }); } }
+  vids.sort((a, b) => b._h - a._h).forEach((v) => delete v._h);
+  const aud = (p.audioStreams || []).filter((s) => s.url).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
+  const options = [...vids];
+  if (aud) options.push({ id: "paudio", label: "الصوت فقط", kind: "audio", url: aud.url });
+  return options;
+}
 async function tikwm(url) {
   const t = withTimeout(6000);
   try {
@@ -758,7 +798,13 @@ export default async (req, context) => {
       if (kind === "tiktok") { const t = await tikwm(url); if (t) return json({ kind, label, ...t, ok: true, via: "tikwm" }); }
       const meta = (await oembed(kind, url)) || {};
       const test = await cobaltRun(url, { videoQuality: "720", downloadMode: "auto", youtubeVideoCodec: "h264" }, 8000);
-      if (test.status === "error") return json({ kind, label, ...meta, ok: false, msg: DL_ERR[test.code] || DL_ERR["error.api." + test.code] || "ما كدرت أجيب هذا الرابط", code: test.code, tried: test.tried });
+      if (test.status === "error") {
+        if (kind === "youtube") {
+          const id = YT_ID(url);
+          if (id) { const p = await pipedStreams(id, 8000); if (p) { const options = pipedOptions(p); if (options.length) return json({ kind, label, title: p.title || meta.title || "", thumb: p.thumbnailUrl || meta.thumb || "", author: p.uploader || meta.author || "", duration: p.duration || 0, ok: true, options, via: "piped" }); } }
+        }
+        return json({ kind, label, ...meta, ok: false, msg: DL_ERR[test.code] || DL_ERR["error.api." + test.code] || "ما كدرت أجيب هذا الرابط", code: test.code, tried: test.tried });
+      }
       const Q = kind === "youtube" ? ["2160", "1440", "1080", "720", "480", "360", "240", "144"] : ["max", "1080", "720", "480"];
       const options = test.status === "picker"
         ? test.picker.map((p, i) => ({ id: "p" + i, label: (p.type === "photo" ? "صورة " : "فيديو ") + (i + 1), kind: p.type === "photo" ? "photo" : "video", url: p.url, thumb: p.thumb || "" }))
