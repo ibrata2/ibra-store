@@ -507,6 +507,8 @@ function editApp(app) {
   const a = JSON.parse(JSON.stringify(app || { name: "", platforms: {}, screenshots: [], keywords: [], features: [], published: true }));
   a.platforms = a.platforms || {};
   a.platformNotes = a.platformNotes || {};
+  a.editions = a.editions || {};
+  for (const _ed of ["mobile", "desktop"]) { a.editions[_ed] = a.editions[_ed] || {}; a.editions[_ed].screenshots = a.editions[_ed].screenshots || []; }
   a.categories = a.categories && a.categories.length ? a.categories : (a.category ? [a.category] : []);
   const enabled = new Set(Object.keys(a.platforms));
   const cats = [...new Set(APPS.map((x) => x.category).filter(Boolean))];
@@ -579,6 +581,23 @@ function editApp(app) {
       <span class="hint">يرفع الفيديو ويحط الرابط تلقائياً</span>
     </div>
     <div class="prog" id="vidProg" hidden><i></i></div>
+  </div>
+
+  <div class="sec glass"><h2>${I.grid} شرح وسكرينات حسب الجهاز <small>— اختياري: إذا فاضي ينعرض الشرح والصور العامة</small></h2>
+    <div class="hint" style="margin-bottom:12px">استخدمه إذا التطبيق يختلف بين الموبايل والحاسبة (مثل IBDM). كل إصدار إله شرحه وخطوات استخدامه وسكريناته المنفصلة.</div>
+    <div class="ed-eds" id="edEds">
+      ${["mobile", "desktop"].map((ed) => { const e = a.editions[ed]; const t = ed === "mobile" ? "📱 موبايل (أندرويد / آيفون)" : "💻 حاسبة (ويندوز / ماك / لينكس)"; return `
+      <div class="ped glass" data-ed="${ed}" style="padding:14px;border:1px solid var(--line2);border-radius:14px;margin-bottom:12px">
+        <h4 style="margin:0 0 10px">${t}</h4>
+        <div class="field"><label>سطر تعريفي لهذا الإصدار</label><input class="input" data-ef="tagline" maxlength="200" value="${esc(e.tagline || "")}" placeholder="${ed === "mobile" ? "مثلاً: نزّل الفيديوهات وحمّلها مباشرة بموبايلك" : "مثلاً: يلتقط الفيديو من المتصفح ويقسّم التحميل"}"></div>
+        <div class="field"><label>الشرح الخاص بهذا الإصدار</label><textarea class="input" data-ef="description" style="min-height:120px" placeholder="شرح يخص ${ed === "mobile" ? "الموبايل" : "الحاسبة"} تحديداً">${esc(e.description || "")}</textarea></div>
+        <div class="field"><label>طريقة الاستخدام (خطوة بكل سطر)</label><textarea class="input" data-ef="usage" style="min-height:90px" placeholder="افتح التطبيق\nالصق الرابط\nاختر الجودة\nاضغط تحميل">${esc((e.usage || []).join("\n"))}</textarea></div>
+        <div class="field"><label>سكرينات هذا الإصدار</label>
+          <div class="uploader" data-eddrop="${ed}" style="cursor:pointer">${I.image}<div>اضغط لرفع صور ${ed === "mobile" ? "الموبايل" : "الحاسبة"}</div></div>
+          <div class="thumbs" data-edthumbs="${ed}"></div>
+        </div>
+      </div>`; }).join("")}
+    </div>
   </div>
 
   <div class="sec glass"><h2>${I.download} المنصات وروابط التحميل <small>— تكدر تحط أكثر من رابط لكل منصة</small></h2>
@@ -752,6 +771,35 @@ function editApp(app) {
     if (k === "url" && l.url) { const h = detectHost(l.url); l.host = h; row.querySelector('[data-k="host"]').value = h; }
   };
   $("#pblocks").onchange = (e) => $("#pblocks").oninput(e);
+
+  /* محرر الإصدارات (موبايل/حاسبة): نص + سكرينات منفصلة */
+  const edThumbs = (ed) => {
+    const box = main.querySelector(`[data-edthumbs="${ed}"]`); if (!box) return;
+    box.innerHTML = (a.editions[ed].screenshots || []).map((s, i) => `
+      <div class="thumb"><img src="${esc(s)}" alt=""><span class="n">${i + 1}</span>
+        <div class="tb"><button data-edrm="${i}" data-edk="${ed}" title="حذف">${I.trash}</button></div></div>`).join("");
+  };
+  ["mobile", "desktop"].forEach(edThumbs);
+  const edEds = $("#edEds");
+  if (edEds) {
+    edEds.oninput = (e) => {
+      const blk = e.target.closest(".ped"); if (!blk) return;
+      const ed = blk.dataset.ed, f = e.target.dataset.ef; if (!f) return;
+      if (f === "usage") a.editions[ed].usage = e.target.value.split("\n").map((x) => x.trim()).filter(Boolean);
+      else a.editions[ed][f] = e.target.value;
+      dirty = true;
+    };
+    edEds.onclick = async (e) => {
+      const rm = e.target.closest("[data-edrm]");
+      if (rm) { a.editions[rm.dataset.edk].screenshots.splice(+rm.dataset.edrm, 1); edThumbs(rm.dataset.edk); dirty = true; return; }
+      const drop = e.target.closest("[data-eddrop]");
+      if (drop) {
+        const ed = drop.dataset.eddrop, fs = (await pickFiles("image/*", true)).filter((f) => f.type.startsWith("image/"));
+        let n = 0;
+        for (const f of fs) { toast(`رفع صورة ${++n} من ${fs.length}…`); try { a.editions[ed].screenshots.push(await uploadImage(f, 1600)); edThumbs(ed); dirty = true; } catch (er) { toast(er.message, true); } }
+      }
+    };
+  }
 
   $("#pblocks").onclick = async (e) => {
     const b = e.target.closest("[data-op]"); if (!b) return;

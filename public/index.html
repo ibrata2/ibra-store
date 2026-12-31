@@ -471,6 +471,7 @@ if(window.top!==window.self){try{window.top.location.replace(location.href);}cat
     </div>
     <div class="hdr-acts">
       <button class="icon-btn" id="gsBtn" aria-label="بحث"></button>
+      <div class="theme-wrap" id="platWrap"><button class="theme-btn" id="platBtn" aria-label="اختيار منصتك"></button><div class="theme-menu" id="platMenu"></div></div>
       <div class="theme-wrap" id="layWrap"><button class="theme-btn" id="layBtn" aria-label="ترتيب الصفحة"></button><div class="theme-menu" id="layMenu"></div></div>
       <div class="theme-wrap"><button class="theme-btn" id="themeBtn" aria-label="تغيير الثيم"></button><div class="theme-menu" id="themeMenu"></div></div>
     </div>
@@ -551,6 +552,38 @@ const $ = (s, r = document) => r.querySelector(s);
 const view = $("#view");
 let S = {}, APPS = null, USER = null;
 let state = { q: "", plat: "all", cat: "all", view: null, layout: null, sort: "default" };
+
+/* ===== اكتشاف منصة المستخدم + اختيارها ===== */
+const UA = navigator.userAgent || "";
+const PLAT_LABEL = { windows: "ويندوز", android: "أندرويد", ios: "آيفون / آيباد", mac: "ماك", linux: "لينكس" };
+const PLAT_EDITION = { android: "mobile", ios: "mobile", windows: "desktop", mac: "desktop", linux: "desktop", web: "desktop", tv: "desktop" };
+const detectPlat = () => {
+  if (/iphone|ipad|ipod/i.test(UA) || (/mac/i.test(UA) && navigator.maxTouchPoints > 1)) return "ios";
+  if (/android/i.test(UA)) return "android";
+  if (/mac os x|macintosh/i.test(UA)) return "mac";
+  if (/linux/i.test(UA)) return "linux";
+  return "windows";
+};
+let USER_PLAT = (() => { try { return localStorage.getItem("ib_platform") || ""; } catch { return ""; } })() || detectPlat();
+const platEdition = (p) => PLAT_EDITION[p] || "desktop";
+const edScreens = (a, ed) => (a.editions && a.editions[ed] && a.editions[ed].screenshots && a.editions[ed].screenshots.length ? a.editions[ed].screenshots : null);
+function setUserPlat(p, rerender = true) {
+  USER_PLAT = p; try { localStorage.setItem("ib_platform", p); } catch {}
+  drawPlatBtn();
+  if (rerender) route();
+}
+function drawPlatBtn() {
+  const b = document.getElementById("platBtn"); if (!b) return;
+  b.innerHTML = `${I[USER_PLAT] || I.download}<span class="plat-btn-lb">${PLAT_LABEL[USER_PLAT] || ""}</span>`;
+}
+function mountPlatPicker() {
+  const b = document.getElementById("platBtn"), m = document.getElementById("platMenu"); if (!b || !m) return;
+  drawPlatBtn();
+  const fill = () => { m.innerHTML = `<div class="tm-h">منصتك</div>` + ["windows", "android", "ios", "mac", "linux"].map((p) => `<button data-plat="${p}" class="${p === USER_PLAT ? "on" : ""}">${I[p]} ${PLAT_LABEL[p]}${p === USER_PLAT ? " ✔" : ""}</button>`).join(""); };
+  b.onclick = (e) => { e.stopPropagation(); const open = m.classList.contains("open"); document.querySelectorAll(".theme-menu.open").forEach((x) => x.classList.remove("open")); if (!open) { fill(); m.classList.add("open"); } };
+  m.onclick = (e) => { const t = e.target.closest("[data-plat]"); if (!t) return; m.classList.remove("open"); if (t.dataset.plat !== USER_PLAT) setUserPlat(t.dataset.plat); };
+  document.addEventListener("click", () => m.classList.remove("open"));
+}
 let homeDraw = null;
 const appCats = (a) => (a.categories && a.categories.length ? a.categories : (a.category ? [a.category] : []));
 const VIEWS = {
@@ -1066,6 +1099,19 @@ async function renderHome() {
       </div>
       ${S.notice ? `<div class="notice" style="margin-top:12px">${esc(S.notice)}</div>` : ""}
     </section>`;
+  const platBand = () => {
+    const order = ["windows", "android", "ios", "mac", "linux"];
+    const cp = USER_PLAT, edTxt = platEdition(cp) === "mobile" ? "📱 تُعرض نسخة الموبايل أولاً" : "💻 تُعرض نسخة الحاسبة أولاً";
+    return `<section class="plat-band fade" id="platBand">
+      <div class="pb-cur">
+        <span class="pb-logo">${I[cp] || I.download}</span>
+        <div class="pb-txt"><small>جهازك</small><b>${esc(PLAT_LABEL[cp] || "")}</b><span class="pb-ed">${edTxt}</span></div>
+      </div>
+      <div class="pb-others"><span class="pb-hint">منصتك مو هاي؟ اختار:</span>
+        ${order.filter((p) => p !== cp).map((p) => `<button class="pb-o" data-pb="${p}">${I[p]} ${PLAT_LABEL[p]}</button>`).join("")}
+      </div>
+    </section>`;
+  };
   const catStrip = () => cats.length ? `
     <div class="catstrip">
       <button data-c="all" class="cs ${state.cat === "all" ? "on" : ""}">${I.grid}<span>جميع الأقسام</span></button>
@@ -1181,7 +1227,8 @@ async function renderHome() {
         <div class="grid" id="grid"></div>
       </section>`;
   }
-  view.innerHTML = body;
+  view.innerHTML = platBand() + body;
+  view.querySelectorAll("[data-pb]").forEach((b) => (b.onclick = () => setUserPlat(b.dataset.pb)));
   mountPromo(apps, recent);
   $("#layBtn") && drawLayMenu();
 
@@ -1291,8 +1338,9 @@ async function renderApp(slug) {
   { const sec = isGame(a) ? "games" : isDesktop(a) ? "software" : a.platforms?.android ? "android" : a.platforms?.ios ? "apple" : "software"; setNavActive(sec); setCrumbs([...crumbsFor(sec), { t: a.name }]); }
   setMeta(`${a.name} — تحميل | ${S.siteName}`, a.tagline || a.description.slice(0, 160), (a.keywords || []).join(", "));
   const plats = Object.keys(PLATFORMS).filter((p) => a.platforms?.[p]?.length);
-  let cur = plats[0];
-  const shots = a.screenshots || [];
+  let cur = plats.includes(USER_PLAT) ? USER_PLAT : plats[0];
+  const edObjOf = (p) => (a.editions && a.editions[platEdition(p)]) || {};
+  let curShots = a.screenshots || [];
   const pageUrl = location.origin + "/app/" + encodeURIComponent(a.slug);
 
   view.innerHTML = `
@@ -1300,7 +1348,7 @@ async function renderApp(slug) {
     ${iconHTML(a)}
     <div style="flex:1;min-width:220px">
       <h1>${esc(a.name)}</h1>
-      <p class="sub">${esc(a.tagline)}</p>
+      <p class="sub" id="appTagline">${esc(edObjOf(cur).tagline || a.tagline || "")}</p>
       <div class="meta">
         ${statusBadge(a.status)}
         ${starDisplay(a.rating)}
@@ -1319,8 +1367,7 @@ async function renderApp(slug) {
   <div class="app-layout">
     <div>
       ${(() => { const vid = videoEmbed(a.video) || promoVideo(a); return vid ? `<div class="box glass fade"><h2>فيديو البرنامج</h2><div class="video">${vid}</div></div>` : ""; })()}
-      ${shots.length ? `<div class="box glass fade"><h2>صور من البرنامج</h2><div class="shots">${shots.map((s, i) => `<img src="${esc(s)}" data-i="${i}" alt="صورة ${i + 1} من ${esc(a.name)}" loading="lazy">`).join("")}</div></div>` : ""}
-      <div class="box glass fade"><h2>عن البرنامج</h2><div class="desc">${renderDesc(a.description || "")}</div></div>
+      <div id="edBlocks"></div>
       ${a.features?.length ? `<div class="box glass fade"><h2>المميزات</h2><div class="features">${a.features.map((f) => `<div>${I.check}<span>${esc(f)}</span></div>`).join("")}</div></div>` : ""}
       ${(a.changelog || (a.versions && a.versions.length)) ? `<div class="box glass fade"><h2>التحديثات وسجل النسخ</h2>
         ${a.changelog || a.version ? `<div class="vitem vnow"><div class="vhead"><span class="chip gold">${a.version ? "النسخة " + esc(a.version) : "الأحدث"}</span><span class="vtag">الأحدث</span></div>${a.changelog ? `<div class="desc">${renderDesc(a.changelog)}</div>` : ""}</div>` : ""}
@@ -1418,9 +1465,25 @@ async function renderApp(slug) {
         return `<div class="dl-group">${head}${rows}</div>`;
       }).join("");
   };
+  // عرض شرح/سكرينات/استخدام حسب نوع الجهاز (موبايل/حاسبة) للمنصة المختارة
+  function drawEdition() {
+    const e = edObjOf(cur);
+    const edShots = (e.screenshots && e.screenshots.length) ? e.screenshots : (a.screenshots || []);
+    curShots = edShots;
+    const desc = e.description || a.description || "";
+    const usage = e.usage || [];
+    const lbl = PLATFORMS[cur]?.name || "";
+    const owned = !!(e.screenshots && e.screenshots.length);
+    $("#edBlocks").innerHTML =
+      (edShots.length ? `<div class="box glass fade"><h2>صور من البرنامج${owned ? ` — ${esc(lbl)}` : ""}</h2><div class="shots">${edShots.map((s, i) => `<img src="${esc(s)}" data-i="${i}" alt="صورة ${i + 1} من ${esc(a.name)}" loading="lazy">`).join("")}</div></div>` : "")
+      + (usage.length ? `<div class="box glass fade"><h2>طريقة الاستخدام — ${esc(lbl)}</h2><ol class="usage">${usage.map((u) => `<li>${esc(u)}</li>`).join("")}</ol></div>` : "")
+      + `<div class="box glass fade"><h2>عن البرنامج${e.description ? ` — ${esc(lbl)}` : ""}</h2><div class="desc">${renderDesc(desc)}</div></div>`;
+    const tg = $("#appTagline"); if (tg) tg.textContent = e.tagline || a.tagline || "";
+  }
+  drawEdition();
   drawMirrors();
   $("#verToggle") && ($("#verToggle").onclick = () => { const l = $("#verList"); if (!l) return; l.hidden = !l.hidden; $("#verToggle").classList.toggle("open", !l.hidden); });
-  $("#ptabs") && ($("#ptabs").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; cur = b.dataset.p; $("#ptabs .on").classList.remove("on"); b.classList.add("on"); drawMirrors(); });
+  $("#ptabs") && ($("#ptabs").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; cur = b.dataset.p; $("#ptabs .on").classList.remove("on"); b.classList.add("on"); drawMirrors(); drawEdition(); });
   // الإبلاغ عن رابط معطّل
   $("#mirrors") && ($("#mirrors").onclick = async (e) => {
     const b = e.target.closest("[data-report]"); if (!b) return;
@@ -1467,8 +1530,8 @@ async function renderApp(slug) {
   // عارض الصور
   let li = 0;
   const lb = $("#lb"), img = $("#lbImg");
-  const show = (i) => { li = (i + shots.length) % shots.length; img.src = shots[li]; lb.classList.add("open"); };
-  view.querySelectorAll(".shots img").forEach((im) => (im.onclick = () => show(+im.dataset.i)));
+  const show = (i) => { if (!curShots.length) return; li = (i + curShots.length) % curShots.length; img.src = curShots[li]; lb.classList.add("open"); };
+  view.addEventListener("click", (e) => { const im = e.target.closest(".shots img"); if (im) show(+im.dataset.i); });
   $("#lbX").onclick = () => lb.classList.remove("open");
   $("#lbN").onclick = () => show(li + 1);
   $("#lbP").onclick = () => show(li - 1);
@@ -2110,6 +2173,7 @@ async function mountTickers() {
   if (S.tiktok) $("#fTt").href = S.tiktok;
   // الثيم: تفضيل الزائر إن وجد، وإلا ثيم الموقع الافتراضي
   IB.mountThemePicker($("#themeBtn"), $("#themeMenu"), { current: IB.savedTheme() || S.theme || "gold" });
+  mountPlatPicker();
   try { if (localStorage.getItem("ib_token")) USER = (await api("/me")).user; } catch { try { localStorage.removeItem("ib_token"); } catch {} }
   route();
   mountTickers();

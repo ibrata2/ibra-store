@@ -632,6 +632,20 @@ function metaFields(meta) {
     o.platformNotes = {};
     for (const p of PLATFORMS) if (meta.platformNotes[p]) o.platformNotes[p] = clean(meta.platformNotes[p], 400);
   }
+  if (meta.editions && typeof meta.editions === "object") {
+    o.editions = {};
+    for (const ed of ["mobile", "desktop"]) {
+      const e = meta.editions[ed]; if (!e || typeof e !== "object") continue;
+      const oe = {};
+      if (e.tagline) oe.tagline = clean(e.tagline, 200);
+      const ed2 = Array.isArray(e.description) ? e.description.join("\n") : e.description;
+      if (ed2) oe.description = clean(ed2, 6000);
+      if (e.usage) oe.usage = metaList(e.usage, 200, 12);
+      if (Array.isArray(e.screenshots)) oe.screenshots = e.screenshots.map((s) => clean(s, 600)).filter(Boolean).slice(0, 12);
+      if (Object.keys(oe).length) o.editions[ed] = oe;
+    }
+    if (!Object.keys(o.editions).length) delete o.editions;
+  }
   return o;
 }
 // صور store.json (أيقونة، غلاف، لقطات) — تنجلب بالتوازي حتى ما يطوّل السيرفر
@@ -683,6 +697,18 @@ function normalizeApp(input, old = {}) {
   }
   let categories = Array.isArray(input.categories) ? input.categories : (input.category ? [input.category] : []);
   categories = [...new Set(categories.map((c) => clean(c, 60)).filter(Boolean))].slice(0, 8);
+  // إصدارات لكل نوع جهاز: موبايل / حاسبة — شرح وسكرينات واستخدام منفصل (يرجع للمشترك إذا فارغ)
+  const editions = {};
+  for (const ed of ["mobile", "desktop"]) {
+    const e = (input.editions && input.editions[ed]) || {};
+    const o = {
+      tagline: stripHtml(clean(e.tagline, 200)),
+      description: stripHtml(clean(e.description, 6000)),
+      usage: (Array.isArray(e.usage) ? e.usage : String(e.usage || "").split(/\n+/)).map((u) => stripHtml(clean(u, 200))).filter(Boolean).slice(0, 12),
+      screenshots: (Array.isArray(e.screenshots) ? e.screenshots : []).map((s) => clean(s, 600)).filter(Boolean).slice(0, 12),
+    };
+    if (o.tagline || o.description || o.usage.length || o.screenshots.length) editions[ed] = o;
+  }
   return {
     id: old.id || uid(10),
     slug: slugify(input.slug || input.name || old.slug),
@@ -713,6 +739,7 @@ function normalizeApp(input, old = {}) {
       .slice(0, 40),
     platforms,
     platformNotes,
+    editions,
     featured: !!input.featured,
     published: input.published !== false,
     createdAt: old.createdAt || now(),
@@ -1491,6 +1518,15 @@ export default async (req, context) => {
                 if (im.icon) { a.icon = im.icon; synced.icon = true; }
                 if (im.screenshots.length) { a.screenshots = im.screenshots; synced.shots = im.screenshots.length; }
                 if (im.cover) a.cover = im.cover; else if (im.screenshots.length && !a.cover) a.cover = im.screenshots[0];
+                // سكرينات الإصدارات (موبايل/حاسبة): حمّل روابطها وخزّنها بالموقع
+                if (a.editions && typeof a.editions === "object") {
+                  for (const ed of ["mobile", "desktop"]) {
+                    const e = a.editions[ed]; if (!e || !Array.isArray(e.screenshots) || !e.screenshots.length) continue;
+                    const stored = [];
+                    for (const u of e.screenshots.slice(0, 12)) { if (/^\/api\/media\//.test(u)) { stored.push(u); continue; } const s = await storeImageFrom(u); if (s) stored.push(s); }
+                    e.screenshots = stored;
+                  }
+                }
                 a.metaHash = sm.hash; synced.text = true; synced.meta = true;
               }
 
