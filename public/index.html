@@ -545,7 +545,7 @@ const { icons: I, PLATFORMS, HOSTS, catIcon, esc, api, toast, fmtDate, fmtAgo, f
 const PROMO_VIDEOS = new Set("ibdm-pro ibra-ai-studio ibra-android ibra-antivirus ibra-apk-share ibra-arcade ibra-carlink ibra-clean-up ibra-drive ibra-fawateh ibra-files ibra-fonts ibra-jamii ibra-mc ibra-mind ibra-net ibra-penguins ibra-player ibra-program ibra-rescue ibra-studio ibra-tank ibra-tube ibra-tv-tuner ibra-vpn ibra-world-tour ibra-worm ibra-zip ibra-zombie ibracrom ibratv".split(" "));
 const promoVideo = (a) => {
   const k = String(a.github || "").replace(/\/+$/, "").split("/").pop().replace(/\.git$/, "").toLowerCase();
-  return PROMO_VIDEOS.has(k) ? `<video class="tall" src="/v/${k}.mp4" poster="/v/${k}.jpg" controls preload="none" playsinline></video>` : "";
+  return PROMO_VIDEOS.has(k) ? `<video class="tall" src="/v/${k}.mp4?v=2" poster="/v/${k}.jpg?v=2" controls preload="none" playsinline></video>` : "";
 };
 const $ = (s, r = document) => r.querySelector(s);
 const view = $("#view");
